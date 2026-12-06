@@ -1,55 +1,54 @@
-# Architecture & How It Works
+# Architecture & Design
 
-## System Overview
+## Overview
 
 ```text
-┌─────────────────┐     D-Bus      ┌───────────────────────┐
-│ GNOME Shell Ext │◄──────────────►│  geforcenow-presence  │
-│ (window titles) │   GetGFNTitle  │     (Go binary)       │
-└─────────────────┘                 │                       │
-                                    │  1. Detect GFN proc   │
-┌─────────────────┐     IPC        │  2. Get window title  │
-│ Discord Client  │◄──────────────►│  3. Clean game name   │
-│ (Rich Presence) │  SET_ACTIVITY  │  4. Lookup metadata   │
-└─────────────────┘                 │  5. Update presence   │
-                                    └───────────────────────┘
+┌───────────────────────────┐   D-Bus / IPC   ┌───────────────────────┐
+│ Compositor / Display      │◄───────────────►│  geforcenow-presence  │
+│ (GNOME, Niri, Hypr, X11)  │  window title   │      (Go binary)      │
+└───────────────────────────┘                 │                       │
+                                              │  1. Detect GFN proc   │
+┌───────────────────────────┐   Unix Socket   │  2. Get window title  │
+│ Discord / Vesktop / etc.  │◄───────────────►│  3. Clean game name   │
+│ (Rich Presence IPC/arRPC) │  SET_ACTIVITY   │  4. Lookup metadata   │
+└───────────────────────────┘                 │  5. Update presence   │
+                                              └───────────────────────┘
 ```
 
-## The Pipeline
+## Pipeline
 
 ### 1. Process Detection
-A local Linux timer loop scans `/proc` looking for a running `GeForceNOW` background process. The frequency is persistent and configurable (5s - 60s) via the "Polling Interval" menu in the System Tray or the `--interval` flag. These settings are stored in `app_settings.json`.
+A polling loop scans `/proc` for a running `GeForceNOW` process (ignoring Chromium/Electron `--type=` helper processes). The polling interval is configurable via `--interval` or the system tray and takes effect immediately without restarting.
 
-### 2. Window Title Scraping (Wayland IPC / D-Bus)
-Because Wayland isolates applications from reading each other's window titles directly, the application supports multiple compositor-native backends:
-- **GNOME**: Utilizes a tiny GNOME Shell extension (`window-title-server@geforcenow-presence`) exposing a session D-Bus method.
-- **Niri**: Queries `niri msg -j windows` via `NIRI_SOCKET` IPC.
+### 2. Window Title Detection
+Because Wayland isolates window titles between applications, `detector` uses a compositor-aware fallback chain:
+- **GNOME Wayland**: Queries the bundled GNOME Shell extension (`window-title-server@geforcenow-presence`) over session D-Bus.
+- **Niri**: Queries `niri msg -j windows` via `NIRI_SOCKET`.
 - **Hyprland**: Queries `hyprctl clients -j` via Hyprland IPC.
-- **X11 / XWayland**: Fallback mechanisms using `xprop` and `xdotool`.
+- **X11 / XWayland**: Falls back to `xprop` and `xdotool`.
 
-### 3. Name Sanitizing
-GeForce NOW usually appends `" on GeForce NOW"` along with copyright strings. The application deeply cleans the query using regex matches to yield a clean string (e.g. "Cyberpunk 2077").
+### 3. Title Sanitization
+GeForce NOW window titles typically include `" on GeForce NOW"` and trademark symbols (`®`, `™`). These suffixes and symbols are stripped to produce a clean game name (e.g., `Cyberpunk 2077`).
 
-### 4. Zero-Auth Metadata Discovery
-Instead of bundling a massive static database (or hitting a rate-limited proxy server), this client is entirely **Stateless** and **Zero-Auth**. It connects directly to the public REST endpoints of major game distributors.
+### 4. Cover Art Lookup
+Artwork is fetched on demand from public storefront APIs without requiring developer keys or OAuth:
+1. **Steam Store Search** (`https://store.steampowered.com/api/storesearch/`): On a match, builds `https://cdn.akamai.steamstatic.com/steam/apps/<AppID>/header.jpg`.
+2. **GOG Fallback** (`https://embed.gog.com/games/ajax/filtered`): Used when Steam returns no match.
 
-**Step A (Steam Search):**
-It queries `https://store.steampowered.com/api/storesearch/` with the cleaned title.
-If a match is found, it constructs the high-resolution hero image URL:
-`https://cdn.akamai.steamstatic.com/steam/apps/<AppID>/header.jpg`
+### 5. Discord IPC & Multi-Client Support
+To display games natively on your Discord profile with cover art:
+- The daemon caches Discord's public detectable applications list (`discord_apps_cache.json` in `$XDG_STATE_HOME/geforcenow-presence/`) and fuzzy-matches the detected game title to an official Client ID.
+- It passes the cover art URL directly in the `large_image` field of `SET_ACTIVITY`.
 
-**Step B (GOG Fallback):**
-If Steam yields zero results, it cascades to `https://embed.gog.com/games/ajax/filtered`. If matched, it uses GOG's `_glx_master_256.jpg` endpoint.
-
-### 5. Native Discord Presence Hook
-Instead of requiring OAuth developer accounts and uploading static PNG assets to Discord's web portal, this client dynamically passes the high-resolution `header.jpg` URL retrieved in Step 4 *directly* into the Discord `large_image` payload.
-
-To fool Discord into natively parsing the game as a recognized application (so it shows up properly in mutual servers and on your user profile), it pulls down a backend cached list of Discord's *Official Desktop App Client IDs* (`detectable_applications.json`).
-
-The Go daemon fuzzy-matches your current window title against the top 20,000 Client IDs. When it finds a match, it instantiates its IPC socket connection *as* that Client ID, tricking Discord into native game integrations with live-updating art.
+**Client & Socket Discovery:**
+- Process detection scans `/proc` in a single pass for official Discord, Vesktop, Equibop, Legcord, ArmCord, WebCord, Dorion, Electron wrappers, and Flatpak wrappers, with a fallback live-socket check for standalone `arRPC` or unrecognized IPC clients.
+- Socket discovery scans `$XDG_RUNTIME_DIR`, Flatpak runtime directories (`app/` and `.flatpak/*/xdg-run` for Vesktop, Discord, and Equibop), Snap (`snap.discord`), and `/tmp`.
+- `Connect()` iterates over discovered sockets and skips stale or unresponsive sockets until a live IPC server completes the `v=1` handshake (with a 5-second read deadline).
 
 ### 6. Optional Game History (Process Spoofing)
-Discord's 30-day "Game History" record requires detecting a local process matching the game's executable name. To support this on Linux/GFN (where no local game process exists):
-1. **Dynamic Metadata:** The agent fetches the expected executable name (e.g., `cs2.exe`) directly from the native Discord app record.
-2. **Dummy Process:** If `EnableGameHistory` is enabled, the agent launches a light, long-running dummy process (using a system utility like `tail` or `sleep`) renamed to the target executable name in a temporary directory.
-3. **PID Handshake:** The PID of this dummy process is passed to the Discord RPC. Discord validates the running process, causing the session to be recorded in the user's activity history.
+Official Discord's 30-day activity history requires seeing a local process matching the game's executable name. When `enable_game_history` is enabled:
+1. The expected executable name (e.g., `cs2.exe`) is read from the matched Discord app entry.
+2. A lightweight dummy process is launched under that name in a temporary directory.
+3. Its PID is passed in `SET_ACTIVITY` so the official Discord desktop client records the session.
+
+*(Note: This only applies to the official Discord desktop client; Vesktop/arRPC does not perform local process scanning for 30-day history.)*
