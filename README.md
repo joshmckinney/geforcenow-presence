@@ -19,7 +19,7 @@
 ## Features
 
 - **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
-- **Automatic game detection** — Reads the active GeForce NOW window title across GNOME Wayland (via D-Bus extension), Niri, Hyprland, and X11 (`xprop`/`xdotool`).
+- **Automatic game detection** — Reads the active GeForce NOW window title on KDE Plasma (XWayland), Niri, Hyprland, GNOME (Wayland), and X11.
 - **Box art & official Discord app matching** — Looks up cover art via public Steam and GOG APIs (no API keys required) and fuzzy-matches titles against Discord's detectable applications list so games appear natively on your profile.
 - **System tray & persistent config** — Manage polling interval, startup delay, status icon colors, language (10 locales), manual game overrides, auto-start, and update checks from the tray.
 - **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
@@ -31,10 +31,10 @@
 
 | Requirement | Details |
 |:---|:---|
-| **OS** | Linux (tested on Fedora 43/44; works on any distro with a supported compositor) |
+| **OS** | Linux (tested on Fedora 43/44 with KDE Plasma, Niri, and GNOME) |
 | **GeForce NOW** | [Official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`) |
 | **Discord Client** | Official Discord (RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native or Flatpak), or [Equibop](https://github.com/Equicord/Equibop) |
-| **Desktop / Compositor** | GNOME (Wayland), Niri, Hyprland, or X11 |
+| **Desktop / Compositor** | KDE Plasma, Niri, Hyprland, GNOME (Wayland), or X11 |
 | **Build Dependencies** *(source builds only)* | Go 1.25+, GTK3 & Ayatana AppIndicator dev headers:<br>• Debian/Ubuntu: `libgtk-3-dev libayatana-appindicator3-dev`<br>• Fedora/RHEL: `gtk3-devel libayatana-appindicator-gtk3-devel` |
 
 > **Notes:**
@@ -79,7 +79,7 @@ make enable
 | **Systemd Service** | `~/.config/systemd/user/geforcenow-presence.service` |
 | **Desktop Entry** | `~/.local/share/applications/geforcenow-presence.desktop` |
 
-> **GNOME Wayland only:** After the first install, log out and back in so GNOME Shell loads the window-title extension. Niri, Hyprland, and X11 work immediately without logging out.
+> **GNOME Wayland only:** After the first install, log out and back in so GNOME Shell loads the window-title extension. KDE Plasma, Niri, Hyprland, and X11 work immediately without logging out.
 
 ---
 
