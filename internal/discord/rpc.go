@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"os"
@@ -43,37 +44,66 @@ func (r *RPC) Connect() error {
 		return nil
 	}
 
-	socketPath := findDiscordSocket()
-	if socketPath == "" {
+	sockets := findDiscordSockets()
+	if len(sockets) == 0 {
 		return fmt.Errorf("discord IPC socket not found")
 	}
 
-	conn, err := net.DialTimeout("unix", socketPath, 5*time.Second)
+	var lastErr error
+	for _, socketPath := range sockets {
+		if err := r.connectToSocket(socketPath); err != nil {
+			lastErr = err
+			continue
+		}
+		log.Printf("✅ Connected to Discord RPC via %s (client_id=%s)", socketPath, r.clientID)
+		return nil
+	}
+
+	return fmt.Errorf("failed to connect to any Discord IPC socket: %w", lastErr)
+}
+
+func (r *RPC) connectToSocket(socketPath string) error {
+	conn, err := net.DialTimeout("unix", socketPath, 2*time.Second)
 	if err != nil {
-		return fmt.Errorf("failed to connect to Discord IPC: %w", err)
+		return fmt.Errorf("dial %s: %w", socketPath, err)
 	}
 	r.conn = conn
 
-	// Send handshake
-	handshake := map[string]string{
-		"v":         "1",
+	// Send handshake (v=1 integer per Discord IPC & arRPC spec)
+	handshake := map[string]interface{}{
+		"v":         1,
 		"client_id": r.clientID,
 	}
 	if err := r.send(opHandshake, handshake); err != nil {
 		r.conn.Close()
 		r.conn = nil
-		return fmt.Errorf("handshake failed: %w", err)
+		return fmt.Errorf("handshake send on %s: %w", socketPath, err)
 	}
 
-	// Read handshake response
-	if _, _, err := r.recv(); err != nil {
+	// Read handshake response with deadline so unresponsive sockets cannot hang
+	_ = r.conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	_, _, err = r.recv()
+	_ = r.conn.SetReadDeadline(time.Time{})
+	if err != nil {
 		r.conn.Close()
 		r.conn = nil
-		return fmt.Errorf("handshake response failed: %w", err)
+		return fmt.Errorf("handshake response on %s: %w", socketPath, err)
 	}
 
-	log.Printf("✅ Connected to Discord RPC (client_id=%s)", r.clientID)
 	return nil
+}
+
+// HasLiveSocket returns true if any candidate Discord IPC socket accepts a connection.
+// This allows standalone arRPC or unrecognized Discord clients to work automatically.
+func HasLiveSocket() bool {
+	for _, socketPath := range findDiscordSockets() {
+		conn, err := net.DialTimeout("unix", socketPath, 500*time.Millisecond)
+		if err == nil {
+			_ = conn.Close()
+			return true
+		}
+	}
+	return false
 }
 
 // SetActivity updates the Discord Rich Presence activity.
@@ -181,65 +211,77 @@ func (r *RPC) send(opcode int, data interface{}) error {
 
 func (r *RPC) recv() (int, []byte, error) {
 	header := make([]byte, 8)
-	if _, err := r.conn.Read(header); err != nil {
+	if _, err := io.ReadFull(r.conn, header); err != nil {
 		return 0, nil, err
 	}
 
 	opcode := int(binary.LittleEndian.Uint32(header[0:4]))
 	length := int(binary.LittleEndian.Uint32(header[4:8]))
 
-	if length > 1024*1024 {
-		return 0, nil, fmt.Errorf("response too large: %d bytes", length)
+	if length < 0 || length > 1024*1024 {
+		return 0, nil, fmt.Errorf("invalid response length: %d bytes", length)
 	}
 
 	data := make([]byte, length)
-	totalRead := 0
-	for totalRead < length {
-		n, err := r.conn.Read(data[totalRead:])
-		if err != nil {
-			return 0, nil, err
-		}
-		totalRead += n
+	if _, err := io.ReadFull(r.conn, data); err != nil {
+		return 0, nil, err
 	}
 
 	return opcode, data, nil
 }
 
-func findDiscordSocket() string {
-	// Check XDG_RUNTIME_DIR first (standard location)
+func findDiscordSockets() []string {
 	runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
 	if runtimeDir == "" {
 		runtimeDir = fmt.Sprintf("/run/user/%d", os.Getuid())
 	}
+	return findDiscordSocketsInDirs(runtimeDir, "/tmp")
+}
 
-	// Try discord-ipc-0 through discord-ipc-9
-	for i := 0; i < 10; i++ {
-		path := filepath.Join(runtimeDir, fmt.Sprintf("discord-ipc-%d", i))
-		if _, err := os.Stat(path); err == nil {
-			return path
-		}
+func findDiscordSocketsInDirs(runtimeDir, tmpDir string) []string {
+	searchDirs := []string{
+		// Standard location (native Discord, native Vesktop, native Equibop, arRPC)
+		runtimeDir,
+		// Vesktop Flatpak sandbox paths
+		filepath.Join(runtimeDir, "app", "dev.vencord.Vesktop"),
+		filepath.Join(runtimeDir, ".flatpak", "dev.vencord.Vesktop", "xdg-run"),
+		// Official Discord Flatpak sandbox paths
+		filepath.Join(runtimeDir, "app", "com.discordapp.Discord"),
+		filepath.Join(runtimeDir, ".flatpak", "com.discordapp.Discord", "xdg-run"),
+		// Equibop Flatpak sandbox paths
+		filepath.Join(runtimeDir, "app", "io.github.equicord.equibop"),
+		filepath.Join(runtimeDir, ".flatpak", "io.github.equicord.equibop", "xdg-run"),
+		// Snap Discord path
+		filepath.Join(runtimeDir, "snap.discord"),
+	}
+	if tmpDir != "" && tmpDir != runtimeDir {
+		searchDirs = append(searchDirs, tmpDir)
 	}
 
-	// Also check /tmp as fallback
-	for i := 0; i < 10; i++ {
-		path := filepath.Join("/tmp", fmt.Sprintf("discord-ipc-%d", i))
-		if _, err := os.Stat(path); err == nil {
-			return path
-		}
-	}
+	var sockets []string
+	seen := make(map[string]bool)
 
-	// Check snap paths
-	snapDir := filepath.Join(runtimeDir, "snap.discord")
-	if info, err := os.Stat(snapDir); err == nil && info.IsDir() {
+	for _, dir := range searchDirs {
+		if dir == "" {
+			continue
+		}
+		info, err := os.Stat(dir)
+		if err != nil || !info.IsDir() {
+			continue
+		}
 		for i := 0; i < 10; i++ {
-			path := filepath.Join(snapDir, fmt.Sprintf("discord-ipc-%d", i))
+			path := filepath.Join(dir, fmt.Sprintf("discord-ipc-%d", i))
+			if seen[path] {
+				continue
+			}
 			if _, err := os.Stat(path); err == nil {
-				return path
+				seen[path] = true
+				sockets = append(sockets, path)
 			}
 		}
 	}
 
-	return ""
+	return sockets
 }
 
 // Activity represents a Discord Rich Presence activity.

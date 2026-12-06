@@ -2,6 +2,7 @@
     "language": "",
     "start_gfn_on_launch": false,
     "start_discord_on_launch": false,
+    "discord_client": "auto",
     "polling_interval": 10,
     "startup_delay": 5
 }

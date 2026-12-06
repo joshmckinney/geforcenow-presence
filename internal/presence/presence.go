@@ -44,7 +44,7 @@ func New(configMgr *config.Manager, det *detector.Detector, appsCache *discord.A
 }
 
 // Run starts the presence monitoring loop. Blocks until stop is signaled.
-func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string) {
+func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, intervalChan <-chan time.Duration) {
 	log.Println("🟢 Starting presence monitor...")
 
 	ticker := time.NewTicker(m.interval)
@@ -62,6 +62,12 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string) {
 				log.Println("📥 Manual override cleared. Resuming auto-detection.")
 			}
 			m.check()
+		case newInterval := <-intervalChan:
+			if newInterval > 0 {
+				m.interval = newInterval
+				ticker.Reset(newInterval)
+				log.Printf("⏱️ Presence polling interval updated live to %v", newInterval)
+			}
 		case <-ticker.C:
 			m.check()
 		case <-stop:
@@ -90,14 +96,14 @@ func (m *Manager) check() {
 		return
 	}
 
-	// Check if Discord is running
-	if !launcher.IsProcessRunning("Discord") {
+	// Check if Discord (or a compatible client like Vesktop/Equibop, or a live arRPC socket) is running
+	if !launcher.IsDiscordRunning() && !discord.HasLiveSocket() {
 		if m.rpc != nil {
 			m.rpc.Close()
 			m.rpc = nil
 		}
 		ui.SetStatus("error", "")
-		m.logOnce("⚠️ Discord is not running")
+		m.logOnce("⚠️ Discord / Vesktop is not running")
 		return
 	}
 
@@ -222,8 +228,6 @@ func (m *Manager) clearPresence() {
 		if err := m.rpc.ClearActivity(pid); err != nil {
 			log.Printf("⚠️ Error clearing presence: %v", err)
 		}
-		m.launcher.Stop()
-		m.dummyPID = 0
 	}
 	m.launcher.Stop()
 	m.dummyPID = 0

@@ -1,0 +1,160 @@
+package discord
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func startMockIPCServer(t *testing.T, socketPath string, onHandshake func(map[string]interface{})) func() {
+	t.Helper()
+
+	ln, err := net.Listen("unix", socketPath)
+	if err != nil {
+		t.Fatalf("failed to listen on %s: %v", socketPath, err)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				for {
+					hdr := make([]byte, 8)
+					if _, err := io.ReadFull(c, hdr); err != nil {
+						return
+					}
+					op := binary.LittleEndian.Uint32(hdr[0:4])
+					length := binary.LittleEndian.Uint32(hdr[4:8])
+					body := make([]byte, length)
+					if _, err := io.ReadFull(c, body); err != nil {
+						return
+					}
+
+					var msg map[string]interface{}
+					_ = json.Unmarshal(body, &msg)
+
+					if op == opHandshake && onHandshake != nil {
+						onHandshake(msg)
+					}
+
+					resp := []byte(`{"evt":"READY","cmd":"DISPATCH"}`)
+					respHdr := make([]byte, 8)
+					binary.LittleEndian.PutUint32(respHdr[0:4], opFrame)
+					binary.LittleEndian.PutUint32(respHdr[4:8], uint32(len(resp)))
+					_, _ = c.Write(respHdr)
+					_, _ = c.Write(resp)
+				}
+			}(conn)
+		}
+	}()
+
+	return func() {
+		_ = ln.Close()
+		<-done
+	}
+}
+
+func TestFindDiscordSocketsInDirs(t *testing.T) {
+	runtimeDir := t.TempDir()
+	tmpDir := t.TempDir()
+
+	// Create mock socket files across native, Vesktop Flatpak, Discord Flatpak, Snap, and tmp
+	paths := []string{
+		filepath.Join(runtimeDir, "discord-ipc-0"),
+		filepath.Join(runtimeDir, "app", "dev.vencord.Vesktop", "discord-ipc-0"),
+		filepath.Join(runtimeDir, ".flatpak", "dev.vencord.Vesktop", "xdg-run", "discord-ipc-1"),
+		filepath.Join(runtimeDir, "app", "com.discordapp.Discord", "discord-ipc-0"),
+		filepath.Join(runtimeDir, "snap.discord", "discord-ipc-0"),
+		filepath.Join(tmpDir, "discord-ipc-0"),
+	}
+	for _, p := range paths {
+		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
+			t.Fatalf("mkdir %s: %v", p, err)
+		}
+		if err := os.WriteFile(p, nil, 0600); err != nil {
+			t.Fatalf("write %s: %v", p, err)
+		}
+	}
+
+	got := findDiscordSocketsInDirs(runtimeDir, tmpDir)
+	if len(got) != len(paths) {
+		t.Fatalf("expected %d sockets, got %d: %v", len(paths), len(got), got)
+	}
+	for i, want := range paths {
+		if got[i] != want {
+			t.Errorf("socket[%d] = %q, want %q", i, got[i], want)
+		}
+	}
+}
+
+func TestRPCConnectStaleFallbackAndActivity(t *testing.T) {
+	runtimeDir := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", runtimeDir)
+
+	// Create a stale (non-listening) discord-ipc-0 file
+	stalePath := filepath.Join(runtimeDir, "discord-ipc-0")
+	if err := os.WriteFile(stalePath, nil, 0600); err != nil {
+		t.Fatalf("failed to create stale socket file: %v", err)
+	}
+
+	// Create a live mock IPC server in Vesktop's Flatpak runtime dir
+	vesktopDir := filepath.Join(runtimeDir, "app", "dev.vencord.Vesktop")
+	if err := os.MkdirAll(vesktopDir, 0755); err != nil {
+		t.Fatalf("mkdir failed: %v", err)
+	}
+	livePath := filepath.Join(vesktopDir, "discord-ipc-0")
+
+	var handshakeVersion float64
+	var handshakeClientID string
+	stop := startMockIPCServer(t, livePath, func(msg map[string]interface{}) {
+		if v, ok := msg["v"].(float64); ok {
+			handshakeVersion = v
+		}
+		if cid, ok := msg["client_id"].(string); ok {
+			handshakeClientID = cid
+		}
+	})
+	defer stop()
+
+	if !HasLiveSocket() {
+		t.Fatal("expected HasLiveSocket() to return true")
+	}
+
+	rpc := NewRPC("123456789")
+	if err := rpc.Connect(); err != nil {
+		t.Fatalf("expected Connect() to skip stale socket and connect to live Vesktop socket, got error: %v", err)
+	}
+	defer rpc.Close()
+
+	if handshakeVersion != 1 {
+		t.Errorf("expected numeric handshake v=1, got %v", handshakeVersion)
+	}
+	if handshakeClientID != "123456789" {
+		t.Errorf("expected client_id=123456789, got %q", handshakeClientID)
+	}
+
+	err := rpc.SetActivity(os.Getpid(), &Activity{
+		Details:    "Cyberpunk 2077",
+		State:      "Playing on GeForce NOW",
+		LargeImage: "https://example.com/header.jpg",
+		LargeText:  "Cyberpunk 2077",
+		StartTime:  1700000000,
+	})
+	if err != nil {
+		t.Fatalf("SetActivity failed: %v", err)
+	}
+
+	if err := rpc.ClearActivity(os.Getpid()); err != nil {
+		t.Fatalf("ClearActivity failed: %v", err)
+	}
+}
