@@ -13,6 +13,7 @@ type AppSettings struct {
 	Language             string            `json:"language"`
 	StartGFNOnLaunch     bool              `json:"start_gfn_on_launch"`
 	StartDiscordOnLaunch bool              `json:"start_discord_on_launch"`
+	DiscordClient        string            `json:"discord_client,omitempty"`
 	PollingInterval      int               `json:"polling_interval"`
 	StartupDelay         int               `json:"startup_delay"`
 	EnableGameHistory    bool              `json:"enable_game_history"`

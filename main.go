@@ -84,7 +84,7 @@ func main() {
 	log.Printf("🌐 Language: %s", lang)
 
 	if settings.StartDiscordOnLaunch {
-		launcher.LaunchDiscord()
+		launcher.LaunchDiscord(settings.DiscordClient)
 	}
 	if settings.StartGFNOnLaunch {
 		launcher.LaunchGFN()
@@ -101,6 +101,7 @@ func main() {
 	defer ui.QuitTray()
 
 	globalOverrideChan := make(chan string, 10)
+	intervalChan := make(chan time.Duration, 4)
 
 	go func() {
 		for {
@@ -128,6 +129,10 @@ func main() {
 				s.PollingInterval = val
 				configMgr.SetSettings(s)
 				ui.UpdateIntervalItems(val)
+				select {
+				case intervalChan <- time.Duration(val) * time.Second:
+				default:
+				}
 				log.Printf("⏱️ Polling interval set to %ds", val)
 			case val := <-uiActs.SetDelay:
 				s := configMgr.GetSettings()
@@ -212,7 +217,7 @@ func main() {
 		close(stop)
 	}()
 
-	pm.Run(stop, globalOverrideChan)
+	pm.Run(stop, globalOverrideChan, intervalChan)
 	log.Println("👋 GeForce NOW Rich Presence stopped")
 }
 
