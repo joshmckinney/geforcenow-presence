@@ -21,11 +21,11 @@
 A polling loop scans `/proc` for a running `GeForceNOW` process (ignoring Chromium/Electron `--type=` helper processes). The polling interval is configurable via `--interval` or the system tray and takes effect immediately without restarting.
 
 ### 2. Window Title Detection
-Because Wayland isolates window titles between applications, `detector` uses a compositor-aware fallback chain:
-- **GNOME Wayland**: Queries the bundled GNOME Shell extension (`window-title-server@geforcenow-presence`) over session D-Bus.
+Because Wayland isolates window titles between applications, `detector` uses a fallback chain:
 - **Niri**: Queries `niri msg -j windows` via `NIRI_SOCKET`.
 - **Hyprland**: Queries `hyprctl clients -j` via Hyprland IPC.
-- **X11 / XWayland**: Falls back to `xprop` and `xdotool`.
+- **GNOME Wayland**: Queries the bundled GNOME Shell extension (`window-title-server@geforcenow-presence`) over session D-Bus.
+- **KDE Plasma / X11 / XWayland**: Falls back to `xprop` and `xdotool`.
 
 ### 3. Title Sanitization
 GeForce NOW window titles typically include `" on GeForce NOW"` and trademark symbols (`®`, `™`). These suffixes and symbols are stripped to produce a clean game name (e.g., `Cyberpunk 2077`).
