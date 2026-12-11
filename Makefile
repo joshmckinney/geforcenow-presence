@@ -12,7 +12,7 @@ SERVICEDIR  = $(HOME)/.config/systemd/user
 DESKTOPDIR  = $(HOME)/.local/share/applications
 STATEDIR    = $(HOME)/.local/state/geforcenow-presence
 
-.PHONY: all build clean test install uninstall enable disable restart status release docker-release
+.PHONY: all build clean test install uninstall enable disable restart status release dist docker-release deb rpm package
 
 # ─── Build ───────────────────────────────────────────────────────────
 all: build
@@ -158,13 +158,20 @@ docker-release:
 	@echo "✅ Docker-built artifacts ready in release/"
 
 # ─── Packaging ───────────────────────────────────────────────────────
-NFPM_VERSION = 2.35.3
-NFPM_BIN = build/nfpm
+NFPM_VERSION = 2.49.0
+NFPM_SHA256  = 2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7
+NFPM_BIN     = build/nfpm-$(NFPM_VERSION)
 
 $(NFPM_BIN):
 	@mkdir -p build
 	@echo "── Downloading nfpm $(NFPM_VERSION) ──"
-	curl -sL https://github.com/goreleaser/nfpm/releases/download/v$(NFPM_VERSION)/nfpm_$(NFPM_VERSION)_Linux_x86_64.tar.gz | tar -xz -C build nfpm
+	@tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v$(NFPM_VERSION)/nfpm_$(NFPM_VERSION)_Linux_x86_64.tar.gz" -o "$$tmp/nfpm.tar.gz"; \
+	echo "$(NFPM_SHA256)  $$tmp/nfpm.tar.gz" | sha256sum -c -; \
+	tar -xz -C "$$tmp" -f "$$tmp/nfpm.tar.gz" nfpm; \
+	mv "$$tmp/nfpm" "$(NFPM_BIN)"; \
+	chmod +x "$(NFPM_BIN)"
 
 deb: build $(NFPM_BIN)
 	@echo "── Building DEB package ──"

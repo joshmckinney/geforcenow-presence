@@ -26,13 +26,15 @@ Builds the binary and creates `release/geforcenow-presence-linux-amd64-<VERSION>
 
 ### Full Distribution (`make dist`)
 
-Builds the tarball, `.deb`, and `.rpm` packages (using `nfpm`) in `release/` and writes a combined `SHA256SUMS`:
+Builds the tarball, `.deb`, and `.rpm` packages (using `nfpm` v2.49.0, checksum-verified on download) in `release/` and writes a combined `SHA256SUMS`:
 
 ```bash
 make dist
 ```
 
-For older glibc compatibility, `make docker-release` runs `make dist` inside the Debian Bullseye build container (`Dockerfile.build`).
+Local `make dist` builds produce unsigned packages by default when `NFPM_SIGNING_KEY_FILE` is unset. To sign locally, set `NFPM_SIGNING_KEY_FILE`, `NFPM_PASSPHRASE`, and optionally `NFPM_SIGNING_KEY_ID` in your environment.
+
+For older glibc compatibility, `make docker-release` runs `make dist` inside the Debian Bookworm build container (`Dockerfile.build`).
 
 ---
 
@@ -52,7 +54,69 @@ The embedded version is logged on startup and shown in the system tray menu.
 
 GitHub Actions workflows under `.github/workflows/`:
 - **`ci.yml`, `lint.yml`, `test.yml`, `build.yml`**: Run `go vet`, `golangci-lint`, `go test`, and `make build` on pushes to `main` and pull requests.
-- **`release.yml`**: Triggered on `v*` tags; runs `make dist` and publishes the `.tar.gz`, `.deb`, `.rpm`, and `SHA256SUMS` assets to a GitHub Release.
+- **`release.yml`**: Triggered on `v*` tags in the protected `release` GitHub Environment; runs `make dist` with GPG signing, signs `SHA256SUMS` (`SHA256SUMS.asc`), verifies checksums and strict Fedora RPM signatures (`%_pkgverify_level all`), attaches SLSA build provenance attestations (`actions/attest`), and publishes `.tar.gz`, `.deb`, `.rpm`, `SHA256SUMS`, `SHA256SUMS.asc`, and `RPM-GPG-KEY-geforcenow-presence` to a GitHub Release.
+
+---
+
+## Release Signing & Key Management
+
+Starting with **Fedora 45** (RPM 6.1 + `rpm-sequoia`), RPM enforces `%_pkgverify_level all` by default and rejects unsigned packages or weak/SHA-1 signatures. Official releases are signed with a dedicated **RSA-4096 (SHA-256)** OpenPGP key, which satisfies Fedora's `DEFAULT`, `FUTURE`, and `FIPS` crypto-policies and works cleanly with `nfpm`'s native Go OpenPGP signer.
+
+- **Public Key (in repo & releases):** `RPM-GPG-KEY-geforcenow-presence`
+- **Fingerprint:** `72AA 17A8 BD5C 6BEE 3C64 5FCF F70D 44C0 E463 77E6`
+- **Auto-generated Release Notes:** Categorized via `.github/release.yml` whenever a `v*` tag is pushed.
+
+### Cutting a Release
+
+Merge pull requests to `main` as usual. When ready to publish a release:
+
+```bash
+git checkout main && git pull
+git tag v0.4.0
+git push origin v0.4.0
+```
+
+GitHub Actions (`release.yml`) automatically runs in the `v*`-restricted `release` environment, builds and signs `.rpm` / `.deb` / `SHA256SUMS.asc`, verifies the RPM under Fedora's strict `_pkgverify_level all` policy, attaches SLSA provenance attestations, and publishes the GitHub Release.
+
+### One-Time Key Setup (Dedicated Release Signing Key)
+
+Use a dedicated RSA-4096 signing key separate from personal GPG keys (note: `nfpm` requires a standalone exported secret key rather than a `--export-secret-subkeys` stub):
+
+```bash
+# 1. Generate a dedicated RSA-4096 signing key (3-year renewable expiry)
+gpg --full-generate-key
+
+# 2. Export the PUBLIC key to commit to the repo root (safe to publish)
+gpg --armor --export <KEY_FINGERPRINT> > RPM-GPG-KEY-geforcenow-presence
+
+# 3. Upload the passphrase-encrypted private key to the 'release' GitHub Environment (NEVER commit!)
+gpg --armor --export-secret-keys <KEY_FINGERPRINT> | gh secret set GPG_PRIVATE_KEY --env release
+```
+
+### Configuring GitHub Actions (`release` Environment)
+
+1. In GitHub → **Settings → Environments**, create an environment named **`release`**.
+2. Under **Deployment branches and tags**, restrict deployments to **Selected branches and tags** and add tag rule **`v*`** (ensuring pull requests and branch pushes can never access signing secrets).
+3. Add the following environment secrets:
+   - **`GPG_PRIVATE_KEY`**: The ASCII-armored encrypted release signing key.
+   - **`GPG_PASSPHRASE`**: Passphrase protecting the signing key.
+   - **`GPG_KEY_ID`** *(optional)*: Key ID (hex) if the exported keyring contains multiple keys.
+
+### Local Verification (Fedora 45+)
+
+```bash
+# Test against an isolated temporary RPM database without modifying system keys
+rpmdb="$(mktemp -d)"
+rpmkeys --dbpath "$rpmdb" --import RPM-GPG-KEY-geforcenow-presence
+rpmkeys --dbpath "$rpmdb" -Kv --define '_pkgverify_level all' release/*.rpm
+rm -rf "$rpmdb"
+```
+
+### Key Renewal & Rotation
+
+Before the key expires (every 3 years):
+1. Extend the expiration date with `gpg --edit-key <KEY_FINGERPRINT>` (`expire` → `3y` → `save`) — this keeps the same fingerprint so existing users do not need to trust a new key.
+2. Re-export `RPM-GPG-KEY-geforcenow-presence` to the repository and update `GPG_PRIVATE_KEY` in the `release` GitHub Environment.
 
 ---
 
