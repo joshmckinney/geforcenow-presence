@@ -20,8 +20,8 @@
 
 - **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
 - **Automatic & instant game detection** — Detects both the official GeForce NOW Flatpak and **Browser / PWA** sessions (Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) with event-driven instant updates on Niri, Hyprland, Sway, and GNOME Wayland, plus KDE Plasma (`kdotool` / XWayland) and X11 support.
-- **Box art & official Discord app matching** — Looks up cover art via public Steam and GOG APIs (no API keys required) and fuzzy-matches titles against Discord's detectable applications list so games appear natively on your profile.
-- **System tray & persistent config** — Manage polling interval, startup delay, status icon colors, language (17 locales with automatic locale detection), manual game overrides, auto-start, and update checks from the tray.
+- **Box art, Discord app icons & clickable buttons** — Looks up cover art via Steam, GOG, and official Discord app icons (covering Epic, Riot, Battle.net, and Game Pass titles with zero API keys), caches lookups to disk, uses strict sequel-aware matching (`titlematch`) for Discord Client IDs, and optionally shows a **"View on Steam"** button.
+- **System tray & persistent config** — Pause/resume presence in one click, pick your preferred Discord client (`Auto`, `Discord`, `Vesktop`, `Equibop`), manage polling interval, startup delay, status icon colors, language (17 locales with automatic locale detection), browser/PWA detection, ignored games, manual overrides, auto-start, and update checks.
 - **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
 - **XDG-compliant & lightweight** — Compiled Go binary with a systemd user service and single-instance lock file.
 
@@ -40,7 +40,8 @@
 > **Notes:**
 > - **Browser & PWA sessions:** Supported out of the box for Chrome, Chromium, Edge, Brave, Firefox, and Vivaldi (including installed `play.geforcenow.com` PWAs). Toggle **Detect GeForce NOW in Browser / PWA** in the tray menu (or `"detect_browser_gfn"` in `app_settings.json`) to restrict detection strictly to the Flatpak app.
 > - **Vesktop / arRPC:** Ensure **Enable Rich Presence (arRPC)** is enabled in Vesktop settings. Optional 30-day **Game History** (dummy process spoofing) only applies to the official Discord desktop client, as Vesktop uses web-based arRPC rather than local process scanning.
-> - **Multiple Discord clients:** If both Discord and Vesktop are installed, you can set `"discord_client"` to `"vesktop"`, `"discord"`, `"equibop"`, or `"auto"` in `~/.config/geforcenow-presence/app_settings.json`.
+> - **Multiple Discord clients:** If both Discord and Vesktop are installed, choose your preferred client under **Configuration → Discord Client** in the tray (or set `"discord_client"` to `"vesktop"`, `"discord"`, `"equibop"`, or `"auto"` in `~/.config/geforcenow-presence/app_settings.json`).
+> - **Ignored games:** Add exact game titles to `"ignored_games": ["Game Name"]` in `app_settings.json` to suppress Discord Rich Presence for specific games.
 > - **Localized Discord status:** The `"Playing on GeForce NOW"` status line automatically matches your active UI language. To pin a specific string (e.g., English on international servers), set `"custom_gfn_status"` in `~/.config/geforcenow-presence/app_settings.json`.
 
 ---
@@ -128,9 +129,11 @@ make disable    # stop and disable auto-start
 ### System Tray
 
 Right-click the tray icon to:
+- **Pause Presence** / resume broadcasting without stopping the daemon
 - Override or clear the detected game name (**Force Game Name...** / **Clear Override**)
+- Pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`)
 - Change polling interval (applied live) and startup delay
-- Toggle auto-start on login, launch-with-app options, 30-day Game History, and the **"Playing on GeForce NOW"** status line
+- Toggle auto-start on login, launch-with-app options, 30-day Game History, **"Playing on GeForce NOW"** status line, **"View on Steam"** button, and **Browser / PWA** detection
 - Customize status icon colors (Playing, Idle, Error)
 - Switch interface language
 - Open logs (`~/.local/state/geforcenow-presence/geforce_presence.log`) or the config folder

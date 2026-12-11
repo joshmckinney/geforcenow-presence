@@ -7,25 +7,60 @@ import (
 	"github.com/joshmckinney/geforcenow-presence/internal/steam"
 )
 
-// FetchArt tries to find a clear hero/box art image for the given game.
-func FetchArt(gameName string) string {
+// Resolve returns cached or freshly fetched artwork and store metadata for a game.
+// Lookup order: persistent disk cache -> Steam -> GOG -> Discord native app icon -> generic fallback.
+func Resolve(gameName string, discordIconURL string) GameMetadata {
+	if cached, ok := defaultCache.get(gameName); ok && cached.ImageURL != "" {
+		log.Printf("⚡ Loaded cached artwork for %s (%s): %s", gameName, cached.Source, cached.ImageURL)
+		return cached
+	}
+
 	log.Printf("🔍 Searching for image metadata for game: %s", gameName)
 
-	if imgURL, err := steam.FetchSteamArt(gameName); err == nil {
+	if imgURL, storeURL, err := steam.FetchSteamMetadata(gameName); err == nil {
 		log.Printf("🖼️ Found image on Steam: %s", imgURL)
-		return imgURL
+		meta := GameMetadata{
+			ImageURL: imgURL,
+			StoreURL: storeURL,
+			Source:   "steam",
+		}
+		defaultCache.set(gameName, meta)
+		return meta
 	} else {
 		log.Printf("⚠️ Steam search failed: %v", err)
 	}
 
 	if imgURL, err := gog.FetchGOGArt(gameName); err == nil {
 		log.Printf("🖼️ Found image on GOG: %s", imgURL)
-		return imgURL
+		meta := GameMetadata{
+			ImageURL: imgURL,
+			Source:   "gog",
+		}
+		defaultCache.set(gameName, meta)
+		return meta
 	} else {
 		log.Printf("⚠️ GOG search failed: %v", err)
 	}
 
-	// Fallback to the generic "steam" or "geforce_now" asset bundle keys on Discord if available.
+	if discordIconURL != "" {
+		log.Printf("🖼️ Using official Discord app icon: %s", discordIconURL)
+		meta := GameMetadata{
+			ImageURL: discordIconURL,
+			Source:   "discord",
+		}
+		defaultCache.set(gameName, meta)
+		return meta
+	}
+
+	// Fallback to the generic "geforce_now" asset bundle key on Discord.
 	log.Println("⚠️ All metadata API searches failed, using generic icon.")
-	return "geforce_now"
+	return GameMetadata{
+		ImageURL: "geforce_now",
+		Source:   "fallback",
+	}
+}
+
+// FetchArt tries to find a clear hero/box art image for the given game.
+func FetchArt(gameName string) string {
+	return Resolve(gameName, "").ImageURL
 }

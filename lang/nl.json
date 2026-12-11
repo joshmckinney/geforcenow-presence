@@ -46,5 +46,12 @@
     "update_check_error": "Fout bij controleren op updates: %s",
     "config_show_gfn_status": "Status 'Speelt op GeForce NOW' tonen",
     "config_detect_browser_gfn": "GeForce NOW detecteren in browser / PWA",
-    "presence_playing_on_gfn": "Speelt op GeForce NOW"
+    "presence_playing_on_gfn": "Speelt op GeForce NOW",
+    "status_paused": "Status: Gepauzeerd",
+    "tooltip_paused": "GeForce NOW: Status gepauzeerd",
+    "tray_pause_presence": "Status pauzeren",
+    "config_show_steam_button": "Knop 'Bekijken op Steam' tonen",
+    "tray_discord_client": "Discord-client",
+    "tray_discord_client_auto": "Automatisch",
+    "presence_view_on_steam": "Bekijken op Steam"
 }

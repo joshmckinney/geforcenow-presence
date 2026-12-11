@@ -46,5 +46,12 @@
     "update_check_error": "Güncellemeler denetlenirken hata oluştu: %s",
     "config_show_gfn_status": "'GeForce NOW'da oynuyor' durumunu göster",
     "config_detect_browser_gfn": "Tarayıcıda / PWA'da GeForce NOW algıla",
-    "presence_playing_on_gfn": "GeForce NOW'da oynuyor"
+    "presence_playing_on_gfn": "GeForce NOW'da oynuyor",
+    "status_paused": "Durum: Duraklatıldı",
+    "tooltip_paused": "GeForce NOW: Durum Duraklatıldı",
+    "tray_pause_presence": "Durumu Duraklat",
+    "config_show_steam_button": "'Steam'de Görüntüle' düğmesini göster",
+    "tray_discord_client": "Discord İstemcisi",
+    "tray_discord_client_auto": "Otomatik",
+    "presence_view_on_steam": "Steam'de Görüntüle"
 }

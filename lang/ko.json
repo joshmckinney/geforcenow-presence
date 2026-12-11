@@ -46,5 +46,12 @@
     "update_check_error": "업데이트 확인 중 오류가 발생했습니다: %s",
     "config_show_gfn_status": "'GeForce NOW에서 플레이 중' 상태 표시",
     "config_detect_browser_gfn": "브라우저 / PWA에서 GeForce NOW 감지",
-    "presence_playing_on_gfn": "GeForce NOW에서 플레이 중"
+    "presence_playing_on_gfn": "GeForce NOW에서 플레이 중",
+    "status_paused": "상태: 일시 중지됨",
+    "tooltip_paused": "GeForce NOW: 활동 정보 일시 중지됨",
+    "tray_pause_presence": "활동 정보 일시 중지",
+    "config_show_steam_button": "'Steam에서 보기' 버튼 표시",
+    "tray_discord_client": "Discord 클라이언트",
+    "tray_discord_client_auto": "자동",
+    "presence_view_on_steam": "Steam에서 보기"
 }

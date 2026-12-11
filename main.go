@@ -20,6 +20,7 @@ import (
 	"github.com/joshmckinney/geforcenow-presence/internal/discord"
 	"github.com/joshmckinney/geforcenow-presence/internal/i18n"
 	"github.com/joshmckinney/geforcenow-presence/internal/launcher"
+	"github.com/joshmckinney/geforcenow-presence/internal/metadata"
 	"github.com/joshmckinney/geforcenow-presence/internal/presence"
 	"github.com/joshmckinney/geforcenow-presence/internal/ui"
 	"github.com/joshmckinney/geforcenow-presence/internal/updater"
@@ -101,6 +102,17 @@ func main() {
 
 	det := detector.New()
 	det.SetDetectBrowser(settings.DetectBrowserGFN)
+
+	cacheFile := filepath.Join(stateDir, "discord_apps_cache.json")
+	appsCache := discord.NewAppsCache(cacheFile)
+	metadata.InitCache(filepath.Join(stateDir, "art_cache.json"))
+
+	pInterval := *interval
+	if pInterval == 10 && settings.PollingInterval != 0 {
+		pInterval = settings.PollingInterval
+	}
+	pollInterval := time.Duration(pInterval) * time.Second
+	pm := presence.New(configMgr, det, appsCache, pollInterval)
 
 	dbusChan, err := dbussvc.StartDBusService()
 	if err != nil {
@@ -194,6 +206,37 @@ func main() {
 					}
 					return "disabled"
 				}())
+			case val := <-uiActs.ToggleSteamButton:
+				s := configMgr.GetSettings()
+				s.ShowSteamButton = val
+				configMgr.SetSettings(s)
+				select {
+				case refreshChan <- struct{}{}:
+				default:
+				}
+				log.Printf("🔘 'View on Steam' button %s", func() string {
+					if val {
+						return "enabled"
+					}
+					return "disabled"
+				}())
+			case val := <-uiActs.TogglePause:
+				pm.SetPaused(val)
+				select {
+				case refreshChan <- struct{}{}:
+				default:
+				}
+				log.Printf("⏸️ Presence %s", func() string {
+					if val {
+						return "paused"
+					}
+					return "resumed"
+				}())
+			case client := <-uiActs.SetDiscordClient:
+				s := configMgr.GetSettings()
+				s.DiscordClient = client
+				configMgr.SetSettings(s)
+				log.Printf("💬 Preferred Discord client set to: %s", client)
 			case <-uiActs.UpdateClicked:
 				openURL(updater.GetReleasesURL())
 			case colors := <-uiActs.SetColor:
@@ -235,16 +278,6 @@ func main() {
 			ui.ShowUpdateAvailable(newTag)
 		}
 	}()
-
-	cacheFile := filepath.Join(stateDir, "discord_apps_cache.json")
-	appsCache := discord.NewAppsCache(cacheFile)
-
-	pInterval := *interval
-	if pInterval == 10 && settings.PollingInterval != 0 {
-		pInterval = settings.PollingInterval
-	}
-	pollInterval := time.Duration(pInterval) * time.Second
-	pm := presence.New(configMgr, det, appsCache, pollInterval)
 
 	stop := make(chan struct{})
 	sigChan := make(chan os.Signal, 1)

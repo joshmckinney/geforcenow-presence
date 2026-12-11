@@ -6,21 +6,24 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"strings"
 	"sync"
 	"time"
+
+	"github.com/joshmckinney/geforcenow-presence/internal/titlematch"
 )
 
 const (
 	discordDetectableURL = "https://discord.com/api/v9/applications/detectable"
 	cacheTTL             = 24 * time.Hour
-	autoApplyThreshold   = 0.55
+	autoApplyThreshold   = 0.65
 )
 
 // DiscordApp represents a detectable Discord application.
 type DiscordApp struct {
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
+	Icon        string   `json:"icon,omitempty"`
+	CoverImage  string   `json:"cover_image,omitempty"`
 	Aliases     []string `json:"aliases"`
 	Executables []struct {
 		Name string `json:"name"`
@@ -28,12 +31,27 @@ type DiscordApp struct {
 	} `json:"executables"`
 }
 
-// MatchResult represents a fuzzy match result.
+// IconCDNURL returns the official Discord CDN image URL for this app if available.
+func (a DiscordApp) IconCDNURL() string {
+	if a.ID == "" {
+		return ""
+	}
+	if a.Icon != "" {
+		return fmt.Sprintf("https://cdn.discordapp.com/app-icons/%s/%s.png?size=512", a.ID, a.Icon)
+	}
+	if a.CoverImage != "" {
+		return fmt.Sprintf("https://cdn.discordapp.com/app-assets/%s/store/%s.png?size=512", a.ID, a.CoverImage)
+	}
+	return ""
+}
+
+// MatchResult represents a matched Discord application.
 type MatchResult struct {
-	Name  string
-	ID    string
-	Exe   string
-	Score float64
+	Name    string
+	ID      string
+	Exe     string
+	IconURL string
+	Score   float64
 }
 
 // AppsCache manages the Discord detectable apps cache.
@@ -151,31 +169,30 @@ func (c *AppsCache) fetchFromAPI() ([]DiscordApp, error) {
 	return apps, nil
 }
 
-// FindMatch finds the best matching Discord app for a game name.
-// Returns the best match if it meets the auto-apply threshold.
+// FindMatch finds the best matching Discord app for a game name using sequel- and Roman-numeral-aware matching.
 func (c *AppsCache) FindMatch(gameName string) *MatchResult {
 	apps := c.GetApps(false)
-	if len(apps) == 0 {
+	return matchAppFromSlice(gameName, apps)
+}
+
+func matchAppFromSlice(gameName string, apps []DiscordApp) *MatchResult {
+	if len(apps) == 0 || gameName == "" {
 		return nil
 	}
 
-	gnl := strings.ToLower(gameName)
 	var best *MatchResult
 
 	for _, app := range apps {
-		nameL := strings.ToLower(app.Name)
+		score, ok := titlematch.Score(gameName, app.Name)
 
-		// Calculate similarity score
-		score := similarity(gnl, nameL)
-
-		// Check aliases
 		for _, alias := range app.Aliases {
-			if s := similarity(gnl, strings.ToLower(alias)); s > score {
+			if s, aok := titlematch.Score(gameName, alias); aok && (!ok || s > score) {
 				score = s
+				ok = true
 			}
 		}
 
-		if score < 0.35 {
+		if !ok {
 			continue
 		}
 
@@ -198,16 +215,13 @@ func (c *AppsCache) FindMatch(gameName string) *MatchResult {
 			}
 
 			best = &MatchResult{
-				Name:  app.Name,
-				ID:    app.ID,
-				Exe:   exe,
-				Score: score,
+				Name:    app.Name,
+				ID:      app.ID,
+				Exe:     exe,
+				IconURL: app.IconCDNURL(),
+				Score:   score,
 			}
 		}
-	}
-
-	if best != nil && best.Score >= autoApplyThreshold {
-		return best
 	}
 
 	return best
@@ -220,74 +234,4 @@ func (c *AppsCache) FindMatchAutoApply(gameName string) *MatchResult {
 		return match
 	}
 	return nil
-}
-
-// similarity calculates a simple similarity ratio between two strings.
-// This is a basic implementation similar to difflib.SequenceMatcher.
-func similarity(a, b string) float64 {
-	if a == b {
-		return 1.0
-	}
-	if len(a) == 0 || len(b) == 0 {
-		return 0.0
-	}
-
-	// Check for exact substring match
-	if strings.Contains(a, b) || strings.Contains(b, a) {
-		shorter := len(a)
-		if len(b) < shorter {
-			shorter = len(b)
-		}
-		longer := len(a)
-		if len(b) > longer {
-			longer = len(b)
-		}
-		return float64(shorter) / float64(longer)
-	}
-
-	// Levenshtein-based similarity
-	d := levenshtein(a, b)
-	maxLen := len(a)
-	if len(b) > maxLen {
-		maxLen = len(b)
-	}
-	return 1.0 - float64(d)/float64(maxLen)
-}
-
-func levenshtein(a, b string) int {
-	la, lb := len(a), len(b)
-	if la == 0 {
-		return lb
-	}
-	if lb == 0 {
-		return la
-	}
-
-	// Use two rows for space efficiency
-	prev := make([]int, lb+1)
-	curr := make([]int, lb+1)
-	for j := 0; j <= lb; j++ {
-		prev[j] = j
-	}
-
-	for i := 1; i <= la; i++ {
-		curr[0] = i
-		for j := 1; j <= lb; j++ {
-			cost := 1
-			if a[i-1] == b[j-1] {
-				cost = 0
-			}
-			curr[j] = min(curr[j-1]+1, min(prev[j]+1, prev[j-1]+cost))
-		}
-		prev, curr = curr, prev
-	}
-
-	return prev[lb]
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }

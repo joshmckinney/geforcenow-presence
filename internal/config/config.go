@@ -20,6 +20,8 @@ type AppSettings struct {
 	ShowPlayingOnGFN     bool              `json:"show_playing_on_gfn"`
 	CustomGFNStatus      string            `json:"custom_gfn_status,omitempty"`
 	DetectBrowserGFN     bool              `json:"detect_browser_gfn"`
+	ShowSteamButton      bool              `json:"show_steam_button"`
+	IgnoredGames         []string          `json:"ignored_games,omitempty"`
 	StatusColors         map[string]string `json:"status_colors"`
 }
 
@@ -47,6 +49,7 @@ func NewManager(configDir string, stateDir string) *Manager {
 			EnableGameHistory:    false,
 			ShowPlayingOnGFN:     true,
 			DetectBrowserGFN:     true,
+			ShowSteamButton:      true,
 			StatusColors: map[string]string{
 				"playing":      "#2ecc71",
 				"waiting":      "#f1c40f",

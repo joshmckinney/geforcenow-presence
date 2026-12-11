@@ -50,3 +50,13 @@ func TestResolveGFNStatus(t *testing.T) {
 		}
 	})
 }
+
+func TestIsGameIgnored(t *testing.T) {
+	ignored := []string{"  HuniePop ", "Secret Game"}
+	if !isGameIgnored("huniepop", ignored) {
+		t.Error("expected case-insensitive match for HuniePop")
+	}
+	if isGameIgnored("Cyberpunk 2077", ignored) {
+		t.Error("expected Cyberpunk 2077 not to be ignored")
+	}
+}

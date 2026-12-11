@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
@@ -19,6 +20,7 @@ const defaultClientID = "1095416975028650046"
 
 // Manager handles the main presence monitoring loop.
 type Manager struct {
+	mu           sync.RWMutex
 	configMgr    *config.Manager
 	detector     *detector.Detector
 	appsCache    *discord.AppsCache
@@ -27,11 +29,27 @@ type Manager struct {
 	interval     time.Duration
 	lastGame     string
 	lastImageURL string
+	lastStoreURL string
 	lastClientID string
 	overrideGame string
 	startTime    int64
 	lastLogMsg   string
 	dummyPID     int
+	paused       bool
+}
+
+// SetPaused pauses or resumes Discord Rich Presence broadcasting.
+func (m *Manager) SetPaused(paused bool) {
+	m.mu.Lock()
+	m.paused = paused
+	m.mu.Unlock()
+}
+
+// IsPaused returns true if presence broadcasting is currently paused.
+func (m *Manager) IsPaused() bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.paused
 }
 
 // New creates a new presence manager.
@@ -106,6 +124,21 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, interval
 func (m *Manager) check() {
 	var gameName string
 
+	if m.IsPaused() {
+		if m.lastGame != "" || m.rpc != nil {
+			log.Println("⏸️ Presence paused, clearing Discord activity")
+			m.clearPresence()
+			m.lastGame = ""
+			m.lastImageURL = ""
+			m.lastStoreURL = ""
+			m.lastClientID = ""
+			m.startTime = 0
+		}
+		ui.SetStatus("paused", "")
+		m.logOnce("⏸️ Presence is paused")
+		return
+	}
+
 	// Single-pass GFN running + active game detection (supports native Flatpak & Browser/PWA)
 	gfnRunning, detectedGame := m.detector.DetectState()
 
@@ -115,6 +148,7 @@ func (m *Manager) check() {
 			m.clearPresence()
 			m.lastGame = ""
 			m.lastImageURL = ""
+			m.lastStoreURL = ""
 			m.lastClientID = ""
 			m.startTime = 0
 		}
@@ -134,11 +168,17 @@ func (m *Manager) check() {
 		return
 	}
 
+	settings := m.configMgr.GetSettings()
+
 	// GFN is running, now check for a game
 	if m.overrideGame != "" {
 		gameName = m.overrideGame
 	} else {
 		gameName = detectedGame
+		if gameName != "" && isGameIgnored(gameName, settings.IgnoredGames) {
+			m.logOnce("🙈 Ignoring game per ignored_games config: " + gameName)
+			gameName = ""
+		}
 	}
 
 	if gameName == "" {
@@ -147,6 +187,7 @@ func (m *Manager) check() {
 			m.clearPresence()
 			m.lastGame = ""
 			m.lastImageURL = ""
+			m.lastStoreURL = ""
 			m.lastClientID = ""
 			m.startTime = 0
 		}
@@ -162,16 +203,17 @@ func (m *Manager) check() {
 		log.Printf("🎮 Game detected: %s", gameName)
 		m.startTime = time.Now().Unix()
 		m.lastGame = gameName
-		m.lastImageURL = metadata.FetchArt(gameName)
 
 		newClientID := defaultClientID
+		discordIconURL := ""
 		match := m.appsCache.FindMatchAutoApply(gameName)
 		if match != nil {
 			newClientID = match.ID
+			discordIconURL = match.IconURL
 			log.Printf("🔁 Found native Discord match: %s (client_id: %s)", match.Name, match.ID)
 
 			// If we have an executable name, start the dummy process (if enabled)
-			if match.Exe != "" && m.configMgr.GetSettings().EnableGameHistory {
+			if match.Exe != "" && settings.EnableGameHistory {
 				pid, err := m.launcher.Start(match.Exe)
 				if err != nil {
 					log.Printf("⚠️ Failed to start dummy process: %v", err)
@@ -187,6 +229,10 @@ func (m *Manager) check() {
 			m.launcher.Stop()
 			m.dummyPID = 0
 		}
+
+		meta := metadata.Resolve(gameName, discordIconURL)
+		m.lastImageURL = meta.ImageURL
+		m.lastStoreURL = meta.StoreURL
 
 		if m.lastClientID != newClientID && m.rpc != nil {
 			m.rpc.Close()
@@ -217,6 +263,8 @@ func (m *Manager) check() {
 		details := gameName
 		largeImage := m.lastImageURL
 		largeText := gameName
+		smallImage := ""
+		smallText := ""
 		if m.lastClientID != defaultClientID {
 			// If we are using the native client ID, Discord already displays the game name
 			// as the top-level header. We don't want to duplicate it.
@@ -227,16 +275,31 @@ func (m *Manager) check() {
 				largeImage = ""
 				largeText = ""
 			}
+		} else if largeImage != "" && largeImage != "geforce_now" {
+			// Show the GeForce NOW badge overlay when using our default app with custom box art
+			smallImage = "geforce_now"
+			smallText = "GeForce NOW"
 		}
 
-		state := resolveGFNStatus(m.configMgr.GetSettings())
+		state := resolveGFNStatus(settings)
+
+		var buttons []discord.Button
+		if settings.ShowSteamButton && m.lastStoreURL != "" {
+			buttons = append(buttons, discord.Button{
+				Label: i18n.T("presence_view_on_steam", "View on Steam"),
+				URL:   m.lastStoreURL,
+			})
+		}
 
 		activity := &discord.Activity{
 			Details:    details,
 			State:      state,
 			LargeImage: largeImage,
 			LargeText:  largeText,
+			SmallImage: smallImage,
+			SmallText:  smallText,
 			StartTime:  m.startTime,
+			Buttons:    buttons,
 		}
 
 		pid := m.dummyPID
@@ -276,6 +339,19 @@ func (m *Manager) cleanup() {
 		m.rpc.Close()
 		m.rpc = nil
 	}
+}
+
+func isGameIgnored(gameName string, ignored []string) bool {
+	target := strings.TrimSpace(gameName)
+	if target == "" {
+		return false
+	}
+	for _, entry := range ignored {
+		if strings.EqualFold(target, strings.TrimSpace(entry)) {
+			return true
+		}
+	}
+	return false
 }
 
 func resolveGFNStatus(settings config.AppSettings) string {
