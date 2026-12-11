@@ -129,7 +129,7 @@ func onReady() {
 	mLanguage := systray.AddMenuItem(i18n.T("tray_language", "Language"), "")
 	currLang := configMgr.GetSettings().Language
 	if currLang == "" {
-		currLang = i18n.DetectLanguage("")
+		currLang = i18n.DetectLanguageForDir("", sysLangDir)
 	}
 
 	langs := i18n.GetAvailableLanguages(sysLangDir)

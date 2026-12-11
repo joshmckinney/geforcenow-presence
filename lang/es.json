@@ -42,5 +42,8 @@
     "tray_update_to": "Versión %s disponible",
     "tray_check_updates": "Buscar actualizaciones",
     "update_up_to_date": "¡Estás en la última versión!",
-    "config_show_gfn_status": "Mostrar estado 'Playing on GeForce NOW'"
+    "update_check_title": "Comprobación de actualizaciones",
+    "update_check_error": "Error al buscar actualizaciones: %s",
+    "config_show_gfn_status": "Mostrar estado 'Jugando en GeForce NOW'",
+    "presence_playing_on_gfn": "Jugando en GeForce NOW"
 }

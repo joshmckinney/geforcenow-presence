@@ -18,6 +18,7 @@ type AppSettings struct {
 	StartupDelay         int               `json:"startup_delay"`
 	EnableGameHistory    bool              `json:"enable_game_history"`
 	ShowPlayingOnGFN     bool              `json:"show_playing_on_gfn"`
+	CustomGFNStatus      string            `json:"custom_gfn_status,omitempty"`
 	StatusColors         map[string]string `json:"status_colors"`
 }
 

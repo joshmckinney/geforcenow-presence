@@ -21,7 +21,7 @@
 - **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
 - **Automatic game detection** — Reads the active GeForce NOW window title on KDE Plasma (XWayland), Niri, Hyprland, GNOME (Wayland), and X11.
 - **Box art & official Discord app matching** — Looks up cover art via public Steam and GOG APIs (no API keys required) and fuzzy-matches titles against Discord's detectable applications list so games appear natively on your profile.
-- **System tray & persistent config** — Manage polling interval, startup delay, status icon colors, language (10 locales), manual game overrides, auto-start, and update checks from the tray.
+- **System tray & persistent config** — Manage polling interval, startup delay, status icon colors, language (17 locales with automatic locale detection), manual game overrides, auto-start, and update checks from the tray.
 - **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
 - **XDG-compliant & lightweight** — Compiled Go binary with a systemd user service and single-instance lock file.
 
@@ -41,6 +41,7 @@
 > - **Browser sessions:** Running GeForce NOW in Chrome/Edge is not currently supported — only the official Flatpak app.
 > - **Vesktop / arRPC:** Ensure **Enable Rich Presence (arRPC)** is enabled in Vesktop settings. Optional 30-day **Game History** (dummy process spoofing) only applies to the official Discord desktop client, as Vesktop uses web-based arRPC rather than local process scanning.
 > - **Multiple Discord clients:** If both Discord and Vesktop are installed, you can set `"discord_client"` to `"vesktop"`, `"discord"`, `"equibop"`, or `"auto"` in `~/.config/geforcenow-presence/app_settings.json`.
+> - **Localized Discord status:** The `"Playing on GeForce NOW"` status line automatically matches your active UI language. To pin a specific string (e.g., English on international servers), set `"custom_gfn_status"` in `~/.config/geforcenow-presence/app_settings.json`.
 
 ---
 

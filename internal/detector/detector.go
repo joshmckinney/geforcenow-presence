@@ -122,21 +122,83 @@ func (d *Detector) GetActiveGame() string {
 	return cleanTitle(title)
 }
 
-func cleanTitle(title string) string {
-	clean := title
+var localizedGFNSuffixes = []string{
+	" auf", // German
+	" sur", // French
+	" via", // English/Generic
+	" on",  // English
+	" en",  // Spanish/French
+	" in",  // English/German/Italian/Dutch
+	" no",  // Portuguese
+	" em",  // Portuguese
+	" su",  // Italian
+	" op",  // Dutch
+	" på",  // Swedish
+	" na",  // Polish
+	" w",   // Polish
+	" на",  // Russian/Ukrainian
+	" в",   // Russian/Ukrainian
+	" -",
+	" –",
+	" —",
+	" |",
+	" :",
+	" ·",
+	" •",
+	"—",
+	"–",
+	"|",
+}
 
-	// Simple, reliable approach: find "GeForce NOW" in the title and strip everything from there
+var localizedGFNPrefixes = []string{
+	"で",
+	"에서",
+	"'da",
+	"’da",
+	"上玩",
+	"上",
+}
+
+func trimSuffixFold(s, suffix string) (string, bool) {
+	sr := []rune(s)
+	sufr := []rune(suffix)
+	if len(sr) < len(sufr) {
+		return s, false
+	}
+	tail := string(sr[len(sr)-len(sufr):])
+	if strings.EqualFold(tail, suffix) {
+		return string(sr[:len(sr)-len(sufr)]), true
+	}
+	return s, false
+}
+
+func trimPrefixFold(s, prefix string) (string, bool) {
+	sr := []rune(s)
+	prer := []rune(prefix)
+	if len(sr) < len(prer) {
+		return s, false
+	}
+	head := string(sr[:len(prer)])
+	if strings.EqualFold(head, prefix) {
+		return string(sr[len(prer):]), true
+	}
+	return s, false
+}
+
+func cleanTitle(title string) string {
+	clean := strings.TrimSpace(title)
+
+	// Find "GeForce NOW" in the title and strip the GFN wrapper and localized prepositions.
 	lower := strings.ToLower(clean)
 	gfnIdx := strings.Index(lower, "geforce now")
 	if gfnIdx > 0 {
 		// Take everything before "GeForce NOW"
-		clean = clean[:gfnIdx]
+		clean = strings.TrimSpace(clean[:gfnIdx])
 
-		// Strip trailing prepositions and separators: " on ", " - ", " — ", etc.
-		clean = strings.TrimRight(clean, " ")
-		for _, suffix := range []string{" on", " en", " in", " via", " -", " –", " —"} {
-			if strings.HasSuffix(strings.ToLower(clean), suffix) {
-				clean = clean[:len(clean)-len(suffix)]
+		// Strip trailing localized prepositions and separators: " on", " auf", " sur", " -", etc.
+		for _, suffix := range localizedGFNSuffixes {
+			if trimmed, ok := trimSuffixFold(clean, suffix); ok {
+				clean = trimmed
 				break
 			}
 		}
@@ -147,6 +209,15 @@ func cleanTitle(title string) string {
 			after := strings.TrimSpace(clean[idx+3:])
 			if len(after) <= 4 {
 				clean = clean[:idx]
+			}
+		}
+	} else if gfnIdx == 0 {
+		// Handle localized titles where "GeForce NOW" precedes the game name (e.g. JA/KO/TR/ZH).
+		rest := strings.TrimSpace(clean[len("geforce now"):])
+		for _, prefix := range localizedGFNPrefixes {
+			if after, ok := trimPrefixFold(rest, prefix); ok {
+				clean = strings.TrimSpace(after)
+				break
 			}
 		}
 	}

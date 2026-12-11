@@ -1,8 +1,10 @@
 package main
 
 import (
+	"embed"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"os/exec"
@@ -24,6 +26,9 @@ import (
 )
 
 var version = "dev"
+
+//go:embed lang/*.json
+var embeddedLangFS embed.FS
 
 func main() {
 	delay := flag.Int("delay", 0, "Delay startup by N seconds")
@@ -78,8 +83,12 @@ func main() {
 		time.Sleep(time.Duration(*delay) * time.Second)
 	}
 
+	if subLangFS, err := fs.Sub(embeddedLangFS, "lang"); err == nil {
+		i18n.SetFallbackFS(subLangFS)
+	}
+
 	langDir := filepath.Join(assetDir, "lang")
-	lang := i18n.DetectLanguage(settings.Language)
+	lang := i18n.DetectLanguageForDir(settings.Language, langDir)
 	i18n.LoadLocale(langDir, lang)
 	log.Printf("🌐 Language: %s", lang)
 
@@ -187,7 +196,10 @@ func main() {
 				go func() {
 					newTag, err := updater.CheckForUpdate(version)
 					if err != nil {
-						ui.ShowMessage("Update Check", "Error checking for updates: "+err.Error())
+						ui.ShowMessage(
+							i18n.T("update_check_title", "Update Check"),
+							fmt.Sprintf(i18n.T("update_check_error", "Error checking for updates: %s"), err.Error()),
+						)
 					} else if newTag != "" {
 						ui.ShowUpdateAvailable(newTag)
 					} else {
