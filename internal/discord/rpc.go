@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sort"
 	"sync"
 	"time"
 )
@@ -296,6 +297,16 @@ func findDiscordSocketsInDirs(runtimeDir, tmpDir string) []string {
 	var sockets []string
 	seen := make(map[string]bool)
 
+	addSocket := func(path string) {
+		if seen[path] {
+			return
+		}
+		if _, err := os.Stat(path); err == nil {
+			seen[path] = true
+			sockets = append(sockets, path)
+		}
+	}
+
 	for _, dir := range searchDirs {
 		if dir == "" {
 			continue
@@ -305,13 +316,22 @@ func findDiscordSocketsInDirs(runtimeDir, tmpDir string) []string {
 			continue
 		}
 		for i := 0; i < 10; i++ {
-			path := filepath.Join(dir, fmt.Sprintf("discord-ipc-%d", i))
-			if seen[path] {
-				continue
-			}
-			if _, err := os.Stat(path); err == nil {
-				seen[path] = true
-				sockets = append(sockets, path)
+			addSocket(filepath.Join(dir, fmt.Sprintf("discord-ipc-%d", i)))
+		}
+	}
+
+	// Dynamically discover any additional Flatpak Discord clients (Canary, PTB, Legcord, ArmCord, etc.)
+	if runtimeDir != "" {
+		patterns := []string{
+			filepath.Join(runtimeDir, "app", "*", "discord-ipc-*"),
+			filepath.Join(runtimeDir, ".flatpak", "*", "xdg-run", "discord-ipc-*"),
+		}
+		for _, pattern := range patterns {
+			if matches, err := filepath.Glob(pattern); err == nil {
+				sort.Strings(matches)
+				for _, m := range matches {
+					addSocket(m)
+				}
 			}
 		}
 	}

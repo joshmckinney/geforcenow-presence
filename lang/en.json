@@ -53,5 +53,9 @@
     "config_show_steam_button": "Show 'View on Steam' button",
     "tray_discord_client": "Discord Client",
     "tray_discord_client_auto": "Auto",
+    "tray_gfn_client": "GeForce NOW Client",
+    "tray_gfn_client_flatpak": "Official Flatpak",
+    "tray_gfn_client_browser": "Browser (play.geforcenow.com)",
+    "tray_gfn_client_pwa": "Browser PWA",
     "presence_view_on_steam": "View on Steam"
 }

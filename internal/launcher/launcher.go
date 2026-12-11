@@ -9,7 +9,11 @@ import (
 	"strings"
 )
 
-const gfnFlatpakID = "com.nvidia.geforcenow"
+const (
+	gfnFlatpakID         = "com.nvidia.geforcenow"
+	gfnElectronFlatpakID = "io.github.hmlendea.geforcenow-electron"
+	gfnWebURL            = "https://play.geforcenow.com"
+)
 
 var discordBinaryNames = map[string]bool{
 	"discord":            true,
@@ -34,6 +38,9 @@ var discordFlatpakIDs = []string{
 	"com.discordapp.discordcanary",
 	"com.discordapp.discordptb",
 	"io.github.equicord.equibop",
+	"com.legcord.legcord",
+	"xyz.armcord.armcord",
+	"io.github.spacingbat3.webcord",
 }
 
 var electronClientHints = []string{
@@ -43,6 +50,19 @@ var electronClientHints = []string{
 	"/legcord",
 	"/armcord",
 	"/webcord",
+}
+
+var pwaBrowserBins = []string{
+	"google-chrome",
+	"google-chrome-stable",
+	"chromium",
+	"chromium-browser",
+	"brave",
+	"brave-browser",
+	"microsoft-edge",
+	"microsoft-edge-stable",
+	"vivaldi",
+	"vivaldi-stable",
 }
 
 type discordClientSpec struct {
@@ -64,9 +84,9 @@ var discordClients = []discordClientSpec{
 	{
 		id:         "discord",
 		label:      "Discord",
-		binNames:   []string{"Discord", "discord"},
+		binNames:   []string{"Discord", "discord", "discord-canary", "discord-ptb"},
 		binPaths:   []string{"/usr/bin/Discord", "/usr/bin/discord", "/usr/local/bin/discord"},
-		flatpakIDs: []string{"com.discordapp.Discord"},
+		flatpakIDs: []string{"com.discordapp.Discord", "com.discordapp.DiscordCanary", "com.discordapp.DiscordPTB"},
 	},
 	{
 		id:         "equibop",
@@ -74,6 +94,34 @@ var discordClients = []discordClientSpec{
 		binNames:   []string{"equibop"},
 		binPaths:   []string{"/usr/bin/equibop", "/usr/local/bin/equibop"},
 		flatpakIDs: []string{"io.github.equicord.equibop"},
+	},
+	{
+		id:         "legcord",
+		label:      "Legcord",
+		binNames:   []string{"legcord"},
+		binPaths:   []string{"/usr/bin/legcord", "/usr/local/bin/legcord"},
+		flatpakIDs: []string{"com.legcord.Legcord"},
+	},
+	{
+		id:         "armcord",
+		label:      "ArmCord",
+		binNames:   []string{"armcord"},
+		binPaths:   []string{"/usr/bin/armcord", "/usr/local/bin/armcord"},
+		flatpakIDs: []string{"xyz.armcord.ArmCord"},
+	},
+	{
+		id:         "webcord",
+		label:      "WebCord",
+		binNames:   []string{"webcord"},
+		binPaths:   []string{"/usr/bin/webcord", "/usr/local/bin/webcord"},
+		flatpakIDs: []string{"io.github.spacingbat3.webcord"},
+	},
+	{
+		id:         "dorion",
+		label:      "Dorion",
+		binNames:   []string{"dorion"},
+		binPaths:   []string{"/usr/bin/dorion", "/usr/local/bin/dorion"},
+		flatpakIDs: nil,
 	},
 }
 
@@ -89,7 +137,16 @@ func parseProcCmdline(raw []byte) (exeBase string, cmdlineStr string, isHelper b
 		return "", "", false, false
 	}
 
-	exeBase = strings.ToLower(filepath.Base(cleanParts[0]))
+	// Chromium/Electron sometimes rewrites argv[0] in place with spaces instead of NUL bytes
+	// (e.g. "/app/bin/vesktop/vesktop.bin --enable-speech-dispatcher\0").
+	exeToken := cleanParts[0]
+	if idx := strings.Index(exeToken, " --"); idx > 0 {
+		extraFlags := strings.Fields(exeToken[idx+1:])
+		exeToken = strings.TrimSpace(exeToken[:idx])
+		cleanParts = append([]string{exeToken}, append(extraFlags, cleanParts[1:]...)...)
+	}
+
+	exeBase = strings.ToLower(filepath.Base(exeToken))
 	cmdlineStr = strings.ToLower(strings.Join(cleanParts, " "))
 
 	for i := 1; i < len(cleanParts); i++ {
@@ -184,39 +241,18 @@ func IsProcessRunning(nameSubstr string) bool {
 			continue
 		}
 
-		parts := strings.Split(string(cmdline), "\x00")
-		var cleanParts []string
-		for _, p := range parts {
-			if p != "" {
-				cleanParts = append(cleanParts, p)
-			}
-		}
-		if len(cleanParts) == 0 {
+		exeBase, cmdlineStr, isHelper, ok := parseProcCmdline(cmdline)
+		if !ok {
 			continue
 		}
 
-		exeBase := strings.ToLower(filepath.Base(cleanParts[0]))
-		cmdlineStr := strings.ToLower(strings.Join(cleanParts, " "))
-
-		// Check if it's a helper process (zygote, etc.)
-		isHelper := false
-		for i := 1; i < len(cleanParts); i++ {
-			if strings.HasPrefix(cleanParts[i], "--type=") {
-				isHelper = true
-				break
-			}
-		}
-
-		// Tight match on the binary name or generic substring match for flatpaks
 		var matches bool
 		if nameL == "geforcenow" {
-			// Special handling for GFN to ignore zygotes/helpers
-			matches = (exeBase == "geforcenow" && !isHelper) ||
-				(strings.Contains(cmdlineStr, "com.nvidia.geforcenow") &&
+			matches = (!isHelper && (exeBase == "geforcenow" || exeBase == "geforcenow-electron" || exeBase == "geforce-infinity")) ||
+				((strings.Contains(cmdlineStr, "com.nvidia.geforcenow") || strings.Contains(cmdlineStr, gfnElectronFlatpakID)) &&
 					(strings.Contains(exeBase, "flatpak") || strings.Contains(exeBase, "bwrap")) &&
 					!strings.Contains(exeBase, "spawn"))
 		} else {
-			// Also check cmdlineStr to catch /proc/self/exe or other shells
 			matches = strings.Contains(exeBase, nameL) || strings.Contains(cmdlineStr, nameL)
 		}
 
@@ -229,80 +265,145 @@ func IsProcessRunning(nameSubstr string) bool {
 	return false
 }
 
-// LaunchGFN starts the GeForce NOW Electron Flatpak.
-func LaunchGFN() bool {
+// LaunchGFN starts GeForce NOW using the configured target ("auto", "flatpak", "browser",
+// "pwa", "geforcenow-electron") or an optional custom command override.
+func LaunchGFN(opts ...string) bool {
 	if IsProcessRunning("GeForceNOW") {
 		log.Println("💡 GeForce NOW is already running (launch skipped)")
 		return true
 	}
 
-	log.Println("🚀 Launching GeForce NOW Flatpak...")
-	cmd := exec.Command("flatpak", "run", gfnFlatpakID)
-	if err := cmd.Start(); err != nil {
-		log.Printf("❌ Failed to launch GeForce NOW: %v", err)
+	clientPref := "auto"
+	customCmd := ""
+	if len(opts) > 0 && strings.TrimSpace(opts[0]) != "" {
+		clientPref = strings.ToLower(strings.TrimSpace(opts[0]))
+	}
+	if len(opts) > 1 {
+		customCmd = strings.TrimSpace(opts[1])
+	}
+
+	if customCmd != "" {
+		return launchCustomCommand("GeForce NOW", customCmd)
+	}
+
+	switch clientPref {
+	case "flatpak":
+		return launchFlatpakApp("GeForce NOW", gfnFlatpakID)
+	case "geforcenow-electron":
+		return launchGFNElectron()
+	case "pwa":
+		if launchGFNPWA() {
+			return true
+		}
+		log.Println("⚠️ No Chromium-based browser found for PWA mode, falling back to default browser...")
+		return launchGFNBrowser()
+	case "browser":
+		return launchGFNBrowser()
+	default: // "auto"
+		if _, err := exec.LookPath("flatpak"); err == nil && isFlatpakInstalled(gfnFlatpakID) {
+			return launchFlatpakApp("GeForce NOW", gfnFlatpakID)
+		}
+		if launchGFNElectron() {
+			return true
+		}
+		if launchGFNPWA() {
+			return true
+		}
+		return launchGFNBrowser()
+	}
+}
+
+func launchGFNElectron() bool {
+	if binPath, err := exec.LookPath("geforcenow-electron"); err == nil {
+		return startAndReap("GeForce NOW Electron", binPath)
+	}
+	if _, err := exec.LookPath("flatpak"); err == nil && isFlatpakInstalled(gfnElectronFlatpakID) {
+		return launchFlatpakApp("GeForce NOW Electron", gfnElectronFlatpakID)
+	}
+	return false
+}
+
+func launchGFNPWA() bool {
+	for _, bin := range pwaBrowserBins {
+		if binPath, err := exec.LookPath(bin); err == nil {
+			return startAndReap("GeForce NOW PWA ("+bin+")", binPath, "--app="+gfnWebURL)
+		}
+	}
+	return false
+}
+
+func launchGFNBrowser() bool {
+	return startAndReap("GeForce NOW (Browser)", "xdg-open", gfnWebURL)
+}
+
+func launchFlatpakApp(label, appID string) bool {
+	if _, err := exec.LookPath("flatpak"); err != nil {
+		log.Printf("⚠️ flatpak not found; cannot launch %s (%s)", label, appID)
 		return false
 	}
-	// Reap the process when it exits to avoid zombies
+	return startAndReap(label+" Flatpak ("+appID+")", "flatpak", "run", appID)
+}
+
+func launchCustomCommand(label, rawCmd string) bool {
+	args := splitCommandArgs(rawCmd)
+	if len(args) == 0 {
+		return false
+	}
+	return startAndReap(label+" (custom)", args[0], args[1:]...)
+}
+
+func startAndReap(label string, name string, args ...string) bool {
+	log.Printf("🚀 Launching %s...", label)
+	cmd := exec.Command(name, args...)
+	if err := cmd.Start(); err != nil {
+		log.Printf("❌ Failed to launch %s: %v", label, err)
+		return false
+	}
 	go func() {
 		if err := cmd.Wait(); err != nil {
-			log.Printf("ℹ️ GeForce NOW process exited: %v", err)
+			log.Printf("ℹ️ %s process exited: %v", label, err)
 		}
 	}()
 	return true
 }
 
-// LaunchDiscord starts Discord or a compatible client (Vesktop, Equibop).
-// An optional preferred client ID ("vesktop", "discord", "equibop", or "auto") may be supplied.
-func LaunchDiscord(preferred ...string) bool {
+// LaunchDiscord starts Discord or a compatible client (Vesktop, Equibop, Legcord, etc.).
+// Optional args: preferred client ID ("auto", "vesktop", "discord", "equibop", ...) and customCmd.
+func LaunchDiscord(opts ...string) bool {
 	if IsDiscordRunning() {
 		log.Println("💡 Discord / Vesktop is already running (launch skipped)")
 		return true
 	}
 
 	pref := ""
-	if len(preferred) > 0 {
-		pref = strings.ToLower(strings.TrimSpace(preferred[0]))
+	customCmd := ""
+	if len(opts) > 0 {
+		pref = strings.ToLower(strings.TrimSpace(opts[0]))
+	}
+	if len(opts) > 1 {
+		customCmd = strings.TrimSpace(opts[1])
+	}
+
+	if customCmd != "" {
+		return launchCustomCommand("Discord", customCmd)
 	}
 
 	ordered := orderedDiscordClients(pref)
-
-	// Try native binaries first
-	for _, client := range ordered {
-		if binPath := findNativeBinary(client); binPath != "" {
-			log.Printf("🚀 Launching %s (%s)...", client.label, binPath)
-			cmd := exec.Command(binPath)
-			if err := cmd.Start(); err != nil {
-				log.Printf("❌ Failed to launch %s: %v", client.label, err)
-				return false
-			}
-			label := client.label
-			go func() {
-				if err := cmd.Wait(); err != nil {
-					log.Printf("ℹ️ %s process exited: %v", label, err)
-				}
-			}()
-			return true
-		}
+	hasFlatpak := false
+	if _, err := exec.LookPath("flatpak"); err == nil {
+		hasFlatpak = true
 	}
 
-	// Fall back to installed Flatpaks
-	if _, err := exec.LookPath("flatpak"); err == nil {
-		for _, client := range ordered {
+	// Respect per-client priority: try native AND Flatpak for the preferred client
+	// before falling back to other clients.
+	for _, client := range ordered {
+		if binPath := findNativeBinary(client); binPath != "" {
+			return startAndReap(client.label+" ("+binPath+")", binPath)
+		}
+		if hasFlatpak {
 			for _, appID := range client.flatpakIDs {
 				if isFlatpakInstalled(appID) {
-					log.Printf("🚀 Launching %s Flatpak (%s)...", client.label, appID)
-					cmd := exec.Command("flatpak", "run", appID)
-					if err := cmd.Start(); err != nil {
-						log.Printf("❌ Failed to launch %s Flatpak: %v", client.label, err)
-						return false
-					}
-					label := client.label
-					go func() {
-						if err := cmd.Wait(); err != nil {
-							log.Printf("ℹ️ %s process exited: %v", label, err)
-						}
-					}()
-					return true
+					return launchFlatpakApp(client.label, appID)
 				}
 			}
 		}
@@ -346,4 +447,39 @@ func findNativeBinary(client discordClientSpec) string {
 
 func isFlatpakInstalled(appID string) bool {
 	return exec.Command("flatpak", "info", appID).Run() == nil
+}
+
+// splitCommandArgs splits a command string respecting single and double quotes.
+func splitCommandArgs(s string) []string {
+	var args []string
+	var cur strings.Builder
+	var quote rune
+	inToken := false
+
+	for _, r := range s {
+		switch {
+		case quote != 0:
+			if r == quote {
+				quote = 0
+			} else {
+				cur.WriteRune(r)
+			}
+		case r == '\'' || r == '"':
+			quote = r
+			inToken = true
+		case r == ' ' || r == '\t' || r == '\n':
+			if inToken {
+				args = append(args, cur.String())
+				cur.Reset()
+				inToken = false
+			}
+		default:
+			cur.WriteRune(r)
+			inToken = true
+		}
+	}
+	if inToken {
+		args = append(args, cur.String())
+	}
+	return args
 }

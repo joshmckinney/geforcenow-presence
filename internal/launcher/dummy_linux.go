@@ -16,9 +16,9 @@ type DummyLauncher struct {
 	cmd      *exec.Cmd
 }
 
-// NewDummyLauncher creates a new DummyLauncher.
+// NewDummyLauncher creates a new DummyLauncher using a per-user temporary directory.
 func NewDummyLauncher() *DummyLauncher {
-	dummyDir := filepath.Join(os.TempDir(), "geforcenow-presence-dummies")
+	dummyDir := filepath.Join(os.TempDir(), fmt.Sprintf("geforcenow-presence-dummies-%d", os.Getuid()))
 	return &DummyLauncher{dummyDir: dummyDir}
 }
 

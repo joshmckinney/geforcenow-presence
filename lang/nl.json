@@ -53,5 +53,9 @@
     "config_show_steam_button": "Knop 'Bekijken op Steam' tonen",
     "tray_discord_client": "Discord-client",
     "tray_discord_client_auto": "Automatisch",
+    "tray_gfn_client": "GeForce NOW-client",
+    "tray_gfn_client_flatpak": "Officiële Flatpak",
+    "tray_gfn_client_browser": "Browser (play.geforcenow.com)",
+    "tray_gfn_client_pwa": "Browser-PWA",
     "presence_view_on_steam": "Bekijken op Steam"
 }

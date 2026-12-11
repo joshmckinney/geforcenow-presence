@@ -53,5 +53,9 @@
     "config_show_steam_button": "顯示 '在 Steam 上檢視' 按鈕",
     "tray_discord_client": "Discord 用戶端",
     "tray_discord_client_auto": "自動",
+    "tray_gfn_client": "GeForce NOW 用戶端",
+    "tray_gfn_client_flatpak": "官方 Flatpak",
+    "tray_gfn_client_browser": "瀏覽器 (play.geforcenow.com)",
+    "tray_gfn_client_pwa": "瀏覽器 PWA",
     "presence_view_on_steam": "在 Steam 上檢視"
 }

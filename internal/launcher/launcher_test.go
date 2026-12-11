@@ -19,6 +19,16 @@ func TestMatchesDiscordProcess(t *testing.T) {
 			wantHit: true,
 		},
 		{
+			name:    "Vesktop Flatpak space-joined argv0 (real Chromium/Electron rewrite)",
+			rawCmd:  "/app/bin/vesktop/vesktop.bin --enable-speech-dispatcher\x00",
+			wantHit: true,
+		},
+		{
+			name:    "Vesktop Flatpak space-joined zygote helper ignored",
+			rawCmd:  "/app/bin/vesktop/vesktop.bin --type=zygote --no-zygote-sandbox\x00",
+			wantHit: false,
+		},
+		{
 			name:    "native Equibop",
 			rawCmd:  "/usr/bin/equibop\x00",
 			wantHit: true,
@@ -103,5 +113,18 @@ func TestOrderedDiscordClients(t *testing.T) {
 	prefEquibop := orderedDiscordClients("equibop")
 	if len(prefEquibop) != len(def) || prefEquibop[0].id != "equibop" {
 		t.Fatalf("expected equibop first when preferred, got %+v", prefEquibop)
+	}
+}
+
+func TestSplitCommandArgs(t *testing.T) {
+	got := splitCommandArgs(`google-chrome --app="https://play.geforcenow.com" --profile-directory='Gaming Profile'`)
+	want := []string{"google-chrome", "--app=https://play.geforcenow.com", "--profile-directory=Gaming Profile"}
+	if len(got) != len(want) {
+		t.Fatalf("splitCommandArgs() = %#v, want %#v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("arg[%d] = %q, want %q", i, got[i], want[i])
+		}
 	}
 }

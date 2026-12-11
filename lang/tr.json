@@ -53,5 +53,9 @@
     "config_show_steam_button": "'Steam'de Görüntüle' düğmesini göster",
     "tray_discord_client": "Discord İstemcisi",
     "tray_discord_client_auto": "Otomatik",
+    "tray_gfn_client": "GeForce NOW İstemcisi",
+    "tray_gfn_client_flatpak": "Resmî Flatpak",
+    "tray_gfn_client_browser": "Tarayıcı (play.geforcenow.com)",
+    "tray_gfn_client_pwa": "Tarayıcı PWA",
     "presence_view_on_steam": "Steam'de Görüntüle"
 }

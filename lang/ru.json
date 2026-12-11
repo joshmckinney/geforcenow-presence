@@ -53,5 +53,9 @@
     "config_show_steam_button": "Показывать кнопку 'Открыть в Steam'",
     "tray_discord_client": "Клиент Discord",
     "tray_discord_client_auto": "Авто",
+    "tray_gfn_client": "Клиент GeForce NOW",
+    "tray_gfn_client_flatpak": "Официальный Flatpak",
+    "tray_gfn_client_browser": "Браузер (play.geforcenow.com)",
+    "tray_gfn_client_pwa": "PWA браузера",
     "presence_view_on_steam": "Открыть в Steam"
 }

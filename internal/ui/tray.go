@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"log"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
@@ -30,6 +31,7 @@ type Actions struct {
 	ToggleSteamButton   chan bool
 	TogglePause         chan bool
 	SetDiscordClient    chan string
+	SetGFNClient        chan string
 	UpdateClicked       chan struct{}
 	CheckUpdates        chan struct{}
 	SetColor            chan map[string]string
@@ -66,6 +68,7 @@ func StartTray(mgr *config.Manager, langDir, version string) Actions {
 		ToggleSteamButton:   make(chan bool, 1),
 		TogglePause:         make(chan bool, 1),
 		SetDiscordClient:    make(chan string, 1),
+		SetGFNClient:        make(chan string, 1),
 		UpdateClicked:       make(chan struct{}, 1),
 		CheckUpdates:        make(chan struct{}, 1),
 		SetColor:            make(chan map[string]string, 1),
@@ -209,6 +212,7 @@ func onReady() {
 		{"discord", "Discord"},
 		{"vesktop", "Vesktop"},
 		{"equibop", "Equibop"},
+		{"legcord", "Legcord"},
 	}
 	clientItems := make(map[string]*systray.MenuItem, len(clientOptions))
 	for _, opt := range clientOptions {
@@ -229,6 +233,42 @@ func onReady() {
 				acts.SetDiscordClient <- cid
 			}
 		}(item, clientID)
+	}
+
+	mGFNClient := mConfig.AddSubMenuItem(i18n.T("tray_gfn_client", "GeForce NOW Client"), "")
+	currGFN := strings.ToLower(strings.TrimSpace(s.GFNClient))
+	if currGFN == "" {
+		currGFN = "auto"
+	}
+	gfnOptions := []struct {
+		id    string
+		label string
+	}{
+		{"auto", i18n.T("tray_discord_client_auto", "Auto")},
+		{"flatpak", i18n.T("tray_gfn_client_flatpak", "Official Flatpak")},
+		{"browser", i18n.T("tray_gfn_client_browser", "Browser (play.geforcenow.com)")},
+		{"pwa", i18n.T("tray_gfn_client_pwa", "Browser PWA")},
+		{"geforcenow-electron", "GeForce NOW Electron"},
+	}
+	gfnItems := make(map[string]*systray.MenuItem, len(gfnOptions))
+	for _, opt := range gfnOptions {
+		gfnItems[opt.id] = mGFNClient.AddSubMenuItemCheckbox(opt.label, "", currGFN == opt.id)
+	}
+	for _, opt := range gfnOptions {
+		item := gfnItems[opt.id]
+		gfnID := opt.id
+		go func(mi *systray.MenuItem, gid string) {
+			for range mi.ClickedCh {
+				for k, other := range gfnItems {
+					if k == gid {
+						other.Check()
+					} else {
+						other.Uncheck()
+					}
+				}
+				acts.SetGFNClient <- gid
+			}
+		}(item, gfnID)
 	}
 
 	mCheck := systray.AddMenuItem(i18n.T("tray_check_updates", "Check for Updates"), "")
@@ -369,8 +409,10 @@ func ShowMessage(title, msg string) {
 }
 
 func pickColor(current string) string {
-	out, err := exec.Command("zenity", "--color-selection", "--color", current).Output()
-	if err == nil {
+	if out, err := exec.Command("zenity", "--color-selection", "--color", current).Output(); err == nil {
+		return strings.TrimSpace(string(out))
+	}
+	if out, err := exec.Command("kdialog", "--getcolor", "--default", current).Output(); err == nil {
 		return strings.TrimSpace(string(out))
 	}
 	return ""
@@ -407,8 +449,16 @@ func UpdatePauseItem(paused bool) {
 }
 
 func isAutoStartEnabled() bool {
-	cmd := exec.Command("systemctl", "--user", "is-enabled", "geforcenow-presence")
-	err := cmd.Run()
+	if _, err := exec.LookPath("systemctl"); err == nil {
+		if exec.Command("systemctl", "--user", "is-enabled", "geforcenow-presence").Run() == nil {
+			return true
+		}
+	}
+	xdgConfig := os.Getenv("XDG_CONFIG_HOME")
+	if xdgConfig == "" {
+		xdgConfig = filepath.Join(os.Getenv("HOME"), ".config")
+	}
+	_, err := os.Stat(filepath.Join(xdgConfig, "autostart", "geforcenow-presence.desktop"))
 	return err == nil
 }
 
