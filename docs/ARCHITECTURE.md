@@ -58,3 +58,6 @@ Official Discord's 30-day activity history requires seeing a local process match
 3. Its PID is passed in `SET_ACTIVITY` so the official Discord desktop client records the session.
 
 *(Note: This only applies to the official Discord desktop client; Vesktop/arRPC does not perform local process scanning for 30-day history.)*
+
+### 7. D-Bus Control Service & CLI
+The daemon exports `com.github.joshmckinney.GFNPresence` on the user session D-Bus (`com.github.joshmckinney.GFNPresence.Control`) with methods `ForceGame`, `ClearOverride`, `SetPaused`, `TogglePause`, and `GetStatus`, plus a `StatusChanged` signal. CLI subcommands (`status`, `pause`, `resume`, `toggle`, `force`, `clear`) talk to the running daemon over D-Bus, while `doctor` inspects the local compositor, GFN session, and Discord/arRPC sockets directly. Desktop notifications use `org.freedesktop.Notifications` over session D-Bus with `notify-send`/`zenity` fallbacks.

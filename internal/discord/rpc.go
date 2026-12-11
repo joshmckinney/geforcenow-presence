@@ -230,6 +230,11 @@ func (r *RPC) recv() (int, []byte, error) {
 	return opcode, data, nil
 }
 
+// DiscoverSockets returns all candidate Discord/Vesktop/Equibop IPC socket paths found on the system.
+func DiscoverSockets() []string {
+	return findDiscordSockets()
+}
+
 func findDiscordSockets() []string {
 	runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
 	if runtimeDir == "" {

@@ -363,10 +363,9 @@ func ShowUpdateAvailable(tagName string) {
 	}
 }
 
-// ShowMessage shows a desktop notification/dialog with a message.
+// ShowMessage shows a native desktop notification (falling back to notify-send / zenity).
 func ShowMessage(title, msg string) {
-	// Use Zenity for simple info dialog
-	_ = exec.Command("zenity", "--info", "--title", title, "--text", msg, "--no-wrap").Run()
+	SendNotification(title, msg)
 }
 
 func pickColor(current string) string {

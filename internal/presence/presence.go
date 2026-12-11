@@ -18,24 +18,89 @@ import (
 
 const defaultClientID = "1095416975028650046"
 
+// StatusSnapshot represents a thread-safe snapshot of the current presence state.
+type StatusSnapshot struct {
+	State       string `json:"state"`
+	Game        string `json:"game"`
+	ElapsedSecs int64  `json:"elapsed_secs"`
+	Paused      bool   `json:"paused"`
+	ClientID    string `json:"client_id,omitempty"`
+	Override    string `json:"override,omitempty"`
+	Method      string `json:"method,omitempty"`
+}
+
 // Manager handles the main presence monitoring loop.
 type Manager struct {
-	mu           sync.RWMutex
-	configMgr    *config.Manager
-	detector     *detector.Detector
-	appsCache    *discord.AppsCache
-	launcher     *launcher.DummyLauncher
-	rpc          *discord.RPC
-	interval     time.Duration
-	lastGame     string
-	lastImageURL string
-	lastStoreURL string
-	lastClientID string
-	overrideGame string
-	startTime    int64
-	lastLogMsg   string
-	dummyPID     int
-	paused       bool
+	mu             sync.RWMutex
+	configMgr      *config.Manager
+	detector       *detector.Detector
+	appsCache      *discord.AppsCache
+	launcher       *launcher.DummyLauncher
+	rpc            *discord.RPC
+	interval       time.Duration
+	lastGame       string
+	lastImageURL   string
+	lastStoreURL   string
+	lastClientID   string
+	overrideGame   string
+	startTime      int64
+	lastLogMsg     string
+	dummyPID       int
+	paused         bool
+	currentState   string
+	onStatusChange func(StatusSnapshot)
+}
+
+// SetOnStatusChange registers a callback invoked whenever presence state or active game changes.
+func (m *Manager) SetOnStatusChange(fn func(StatusSnapshot)) {
+	m.mu.Lock()
+	m.onStatusChange = fn
+	m.mu.Unlock()
+}
+
+// Snapshot returns a thread-safe snapshot of the current presence manager state.
+func (m *Manager) Snapshot() StatusSnapshot {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	state := m.currentState
+	if state == "" {
+		state = "initializing"
+	}
+	var elapsed int64
+	if m.startTime > 0 && state == "playing" {
+		elapsed = time.Now().Unix() - m.startTime
+		if elapsed < 0 {
+			elapsed = 0
+		}
+	}
+	method := ""
+	if m.detector != nil {
+		method = m.detector.LastMethod()
+	}
+	return StatusSnapshot{
+		State:       state,
+		Game:        m.lastGame,
+		ElapsedSecs: elapsed,
+		Paused:      m.paused,
+		ClientID:    m.lastClientID,
+		Override:    m.overrideGame,
+		Method:      method,
+	}
+}
+
+func (m *Manager) updateState(state, game string) {
+	ui.SetStatus(state, game)
+
+	m.mu.Lock()
+	changed := m.currentState != state || m.lastGame != game
+	m.currentState = state
+	cb := m.onStatusChange
+	m.mu.Unlock()
+
+	if changed && cb != nil {
+		cb(m.Snapshot())
+	}
 }
 
 // SetPaused pauses or resumes Discord Rich Presence broadcasting.
@@ -128,13 +193,15 @@ func (m *Manager) check() {
 		if m.lastGame != "" || m.rpc != nil {
 			log.Println("⏸️ Presence paused, clearing Discord activity")
 			m.clearPresence()
+			m.mu.Lock()
 			m.lastGame = ""
 			m.lastImageURL = ""
 			m.lastStoreURL = ""
 			m.lastClientID = ""
 			m.startTime = 0
+			m.mu.Unlock()
 		}
-		ui.SetStatus("paused", "")
+		m.updateState("paused", "")
 		m.logOnce("⏸️ Presence is paused")
 		return
 	}
@@ -146,13 +213,15 @@ func (m *Manager) check() {
 		if m.lastGame != "" {
 			log.Println("🎮 GFN closed, clearing presence")
 			m.clearPresence()
+			m.mu.Lock()
 			m.lastGame = ""
 			m.lastImageURL = ""
 			m.lastStoreURL = ""
 			m.lastClientID = ""
 			m.startTime = 0
+			m.mu.Unlock()
 		}
-		ui.SetStatus("disconnected", "")
+		m.updateState("disconnected", "")
 		m.logOnce("⚠️ GeForce NOW is not running")
 		return
 	}
@@ -163,7 +232,7 @@ func (m *Manager) check() {
 			m.rpc.Close()
 			m.rpc = nil
 		}
-		ui.SetStatus("error", "")
+		m.updateState("error", "")
 		m.logOnce("⚠️ Discord / Vesktop is not running")
 		return
 	}
@@ -185,14 +254,16 @@ func (m *Manager) check() {
 		if m.lastGame != "" {
 			log.Println("🎮 Game ended, clearing presence")
 			m.clearPresence()
+			m.mu.Lock()
 			m.lastGame = ""
 			m.lastImageURL = ""
 			m.lastStoreURL = ""
 			m.lastClientID = ""
 			m.startTime = 0
+			m.mu.Unlock()
 		}
 
-		ui.SetStatus("waiting", "")
+		m.updateState("waiting", "")
 		m.logOnce("⏳ Waiting for GeForce NOW game...")
 		return
 	}
@@ -201,8 +272,10 @@ func (m *Manager) check() {
 
 	if gameChanged {
 		log.Printf("🎮 Game detected: %s", gameName)
+		m.mu.Lock()
 		m.startTime = time.Now().Unix()
 		m.lastGame = gameName
+		m.mu.Unlock()
 
 		newClientID := defaultClientID
 		discordIconURL := ""
@@ -251,7 +324,7 @@ func (m *Manager) check() {
 		if err := m.rpc.Connect(); err != nil {
 			log.Printf("❌ Discord RPC connection failed: %v", err)
 			m.rpc = nil
-			ui.SetStatus("error", "")
+			m.updateState("error", "")
 			return
 		}
 		log.Printf("🔁 Connected to Discord RPC with client_id=%s", clientID)
@@ -314,7 +387,7 @@ func (m *Manager) check() {
 			m.rpc = nil
 		} else {
 			log.Printf("✅ Discord Presence updated for: %s (PID: %d)", gameName, pid)
-			ui.SetStatus("playing", gameName)
+			m.updateState("playing", gameName)
 		}
 	}
 }
