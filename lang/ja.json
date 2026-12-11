@@ -41,5 +41,6 @@
     "tray_update_available": "新しいアップデートがあります！",
     "tray_update_to": "バージョン %s が利用可能です",
     "tray_check_updates": "アップデートを確認",
-    "update_up_to_date": "最新バージョンを使用しています！"
+    "update_up_to_date": "最新バージョンを使用しています！",
+    "config_show_gfn_status": "'Playing on GeForce NOW' ステータスを表示"
 }

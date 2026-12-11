@@ -4,5 +4,6 @@
     "start_discord_on_launch": false,
     "discord_client": "auto",
     "polling_interval": 10,
-    "startup_delay": 5
+    "startup_delay": 5,
+    "show_playing_on_gfn": true
 }

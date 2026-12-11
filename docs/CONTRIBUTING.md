@@ -19,6 +19,7 @@ geforcenow-presence/
 │   ├── metadata/                     # Cover art pipeline (Steam -> GOG)
 │   ├── presence/                     # Presence monitoring loop and state management
 │   ├── steam/                        # Steam Store search lookup
+│   ├── titlematch/                   # Strict game title matcher (Roman numeral & sequel aware)
 │   ├── ui/                           # GTK system tray and dynamic status icons
 │   └── updater/                      # GitHub Releases update checker
 ├── gnome-extension/                  # GNOME Shell extension source (reference copy)

@@ -65,7 +65,7 @@ sudo apt install ./geforcenow-presence-*.deb
 
 Official releases include signed RPM/DEB packages, a GPG-signed `SHA256SUMS.asc`, the public key [`RPM-GPG-KEY-geforcenow-presence`](RPM-GPG-KEY-geforcenow-presence), and GitHub SLSA build provenance attestations.
 
-- **Official Release Signing Key Fingerprint:** `72AA 17A8 BD5C 6BEE 3C64 5FCF F70D 44C0 E463 77E6`
+- **Official Release Signing Key Fingerprint:** `482A F888 7FA3 F114 D9FE 0AC6 EF9C 38EC 2BB6 38CF`
 
 ```bash
 # 1. Verify RPM signature (after importing RPM-GPG-KEY-geforcenow-presence)
@@ -129,7 +129,7 @@ make disable    # stop and disable auto-start
 Right-click the tray icon to:
 - Override or clear the detected game name (**Force Game Name...** / **Clear Override**)
 - Change polling interval (applied live) and startup delay
-- Toggle auto-start on login, launch-with-app options, and 30-day Game History
+- Toggle auto-start on login, launch-with-app options, 30-day Game History, and the **"Playing on GeForce NOW"** status line
 - Customize status icon colors (Playing, Idle, Error)
 - Switch interface language
 - Open logs (`~/.local/state/geforcenow-presence/geforce_presence.log`) or the config folder

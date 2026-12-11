@@ -44,7 +44,7 @@ func New(configMgr *config.Manager, det *detector.Detector, appsCache *discord.A
 }
 
 // Run starts the presence monitoring loop. Blocks until stop is signaled.
-func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, intervalChan <-chan time.Duration) {
+func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, intervalChan <-chan time.Duration, refreshChan <-chan struct{}) {
 	log.Println("🟢 Starting presence monitor...")
 
 	ticker := time.NewTicker(m.interval)
@@ -68,6 +68,8 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, interval
 				ticker.Reset(newInterval)
 				log.Printf("⏱️ Presence polling interval updated live to %v", newInterval)
 			}
+		case <-refreshChan:
+			m.check()
 		case <-ticker.C:
 			m.check()
 		case <-stop:
@@ -188,17 +190,30 @@ func (m *Manager) check() {
 	// and we detect Discord closure promptly.
 	if gameName != "" {
 		details := gameName
+		largeImage := m.lastImageURL
+		largeText := gameName
 		if m.lastClientID != defaultClientID {
 			// If we are using the native client ID, Discord already displays the game name
 			// as the top-level header. We don't want to duplicate it.
 			details = ""
+			// Do not send the default app's "geforce_now" asset key to a native game app;
+			// omitting LargeImage lets Discord display the official game's native artwork.
+			if largeImage == "geforce_now" {
+				largeImage = ""
+				largeText = ""
+			}
+		}
+
+		state := ""
+		if m.configMgr.GetSettings().ShowPlayingOnGFN {
+			state = "Playing on GeForce NOW"
 		}
 
 		activity := &discord.Activity{
 			Details:    details,
-			State:      "Playing on GeForce NOW",
-			LargeImage: m.lastImageURL,
-			LargeText:  gameName,
+			State:      state,
+			LargeImage: largeImage,
+			LargeText:  largeText,
 			StartTime:  m.startTime,
 		}
 

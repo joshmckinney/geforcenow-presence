@@ -7,12 +7,15 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/joshmckinney/geforcenow-presence/internal/titlematch"
 )
 
 var client = &http.Client{Timeout: 10 * time.Second}
 
 type GOGSearchResponse struct {
 	Products []struct {
+		Title string `json:"title"`
 		Image string `json:"image"`
 	} `json:"products"`
 }
@@ -32,7 +35,17 @@ func FetchGOGArt(gameName string) (string, error) {
 		return "", fmt.Errorf("game not found on GOG")
 	}
 
-	imageURL := result.Products[0].Image
+	candidates := make([]string, len(result.Products))
+	for i, prod := range result.Products {
+		candidates[i] = prod.Title
+	}
+
+	bestIdx := titlematch.BestMatch(gameName, candidates)
+	if bestIdx < 0 {
+		return "", fmt.Errorf("no accurate title match on GOG for %q", gameName)
+	}
+
+	imageURL := result.Products[bestIdx].Image
 	if strings.HasPrefix(imageURL, "//") {
 		imageURL = "https:" + imageURL
 	}

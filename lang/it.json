@@ -41,5 +41,6 @@
     "tray_update_available": "Nuovo aggiornamento disponibile!",
     "tray_update_to": "Versione %s disponibile",
     "tray_check_updates": "Controlla aggiornamenti",
-    "update_up_to_date": "Stai usando l'ultima versione!"
+    "update_up_to_date": "Stai usando l'ultima versione!",
+    "config_show_gfn_status": "Mostra stato 'Playing on GeForce NOW'"
 }
