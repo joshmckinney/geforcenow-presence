@@ -54,7 +54,8 @@ The embedded version is logged on startup and shown in the system tray menu.
 
 GitHub Actions workflows under `.github/workflows/`:
 - **`ci.yml`, `lint.yml`, `test.yml`, `build.yml`**: Run `go vet`, `golangci-lint`, `go test`, and `make build` on pushes to `main` and pull requests.
-- **`release.yml`**: Triggered on `v*` tags in the protected `release` GitHub Environment; runs `make dist` with GPG signing, signs `SHA256SUMS` (`SHA256SUMS.asc`), verifies checksums and strict Fedora RPM signatures (`%_pkgverify_level all`), attaches SLSA build provenance attestations (`actions/attest`), and publishes `.tar.gz`, `.deb`, `.rpm`, `SHA256SUMS`, `SHA256SUMS.asc`, and `RPM-GPG-KEY-geforcenow-presence` to a GitHub Release.
+- **`release.yml`**: Triggered on `v*` tags in the protected `release` GitHub Environment; runs `make dist` with GPG signing, signs `SHA256SUMS` (`SHA256SUMS.asc`), verifies checksums and strict Fedora RPM signatures (`%_pkgverify_level all`), attaches SLSA build provenance attestations (`actions/attest`), publishes `.tar.gz`, `.deb`, `.rpm`, `SHA256SUMS`, `SHA256SUMS.asc`, and `RPM-GPG-KEY-geforcenow-presence` to a GitHub Release, and (for stable tags without `-`) publishes signed RPM (`createrepo_c`) and APT (`InRelease`) repositories to **GitHub Pages** (`scripts/build-pkg-repos.sh`).
+  - *One-time GitHub setup for automatic RPM/APT repo publishing:* In GitHub → **Settings → Pages**, set **Source** to **GitHub Actions**.
 
 ---
 
