@@ -22,6 +22,33 @@ const (
 	opPong      = 4
 )
 
+// IPCError represents an application-level error returned by Discord IPC (evt == "ERROR").
+type IPCError struct {
+	Code    int
+	Message string
+}
+
+func (e *IPCError) Error() string {
+	return fmt.Sprintf("discord IPC error %d: %s", e.Code, e.Message)
+}
+
+func parseIPCError(data []byte) error {
+	var resp struct {
+		Evt  string `json:"evt"`
+		Data struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(data, &resp); err == nil && resp.Evt == "ERROR" {
+		return &IPCError{
+			Code:    resp.Data.Code,
+			Message: resp.Data.Message,
+		}
+	}
+	return nil
+}
+
 // RPC is a Discord Rich Presence IPC client.
 type RPC struct {
 	mu       sync.Mutex
@@ -131,9 +158,12 @@ func (r *RPC) SetActivity(pid int, activity *Activity) error {
 
 	// Read response (but don't block forever)
 	_ = r.conn.SetReadDeadline(time.Now().Add(5 * time.Second))
-	_, _, err := r.recv()
+	_, data, err := r.recv()
 	_ = r.conn.SetReadDeadline(time.Time{})
-	return err
+	if err != nil {
+		return err
+	}
+	return parseIPCError(data)
 }
 
 // ClearActivity clears the Discord Rich Presence.

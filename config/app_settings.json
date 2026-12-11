@@ -5,5 +5,7 @@
     "discord_client": "auto",
     "polling_interval": 10,
     "startup_delay": 5,
-    "show_playing_on_gfn": true
+    "show_playing_on_gfn": true,
+    "detect_browser_gfn": true,
+    "show_steam_button": true
 }

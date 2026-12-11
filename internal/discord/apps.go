@@ -15,6 +15,7 @@ import (
 const (
 	discordDetectableURL = "https://discord.com/api/v9/applications/detectable"
 	cacheTTL             = 24 * time.Hour
+	cacheSchemaVersion   = 2
 	autoApplyThreshold   = 0.65
 )
 
@@ -64,6 +65,7 @@ type AppsCache struct {
 }
 
 type cacheData struct {
+	Version   int          `json:"_v"`
 	Timestamp int64        `json:"_ts"`
 	Apps      []DiscordApp `json:"apps"`
 }
@@ -119,7 +121,7 @@ func (c *AppsCache) loadFromFile() []DiscordApp {
 		return nil
 	}
 
-	if time.Since(time.Unix(cache.Timestamp, 0)) > cacheTTL {
+	if cache.Version < cacheSchemaVersion || time.Since(time.Unix(cache.Timestamp, 0)) > cacheTTL {
 		return nil
 	}
 
@@ -129,6 +131,7 @@ func (c *AppsCache) loadFromFile() []DiscordApp {
 
 func (c *AppsCache) saveToFile() {
 	cache := cacheData{
+		Version:   cacheSchemaVersion,
 		Timestamp: time.Now().Unix(),
 		Apps:      c.apps,
 	}

@@ -1,6 +1,7 @@
 package presence
 
 import (
+	"errors"
 	"log"
 	"os"
 	"strings"
@@ -31,24 +32,26 @@ type StatusSnapshot struct {
 
 // Manager handles the main presence monitoring loop.
 type Manager struct {
-	mu             sync.RWMutex
-	configMgr      *config.Manager
-	detector       *detector.Detector
-	appsCache      *discord.AppsCache
-	launcher       *launcher.DummyLauncher
-	rpc            *discord.RPC
-	interval       time.Duration
-	lastGame       string
-	lastImageURL   string
-	lastStoreURL   string
-	lastClientID   string
-	overrideGame   string
-	startTime      int64
-	lastLogMsg     string
-	dummyPID       int
-	paused         bool
-	currentState   string
-	onStatusChange func(StatusSnapshot)
+	mu              sync.RWMutex
+	configMgr       *config.Manager
+	detector        *detector.Detector
+	appsCache       *discord.AppsCache
+	launcher        *launcher.DummyLauncher
+	rpc             *discord.RPC
+	interval        time.Duration
+	lastGame        string
+	lastImageURL    string
+	lastStoreURL    string
+	lastClientID    string
+	overrideGame    string
+	startTime       int64
+	lastLogMsg      string
+	dummyPID        int
+	paused          bool
+	currentState    string
+	lastEmittedGame string
+	buttonsRejected bool
+	onStatusChange  func(StatusSnapshot)
 }
 
 // SetOnStatusChange registers a callback invoked whenever presence state or active game changes.
@@ -93,8 +96,9 @@ func (m *Manager) updateState(state, game string) {
 	ui.SetStatus(state, game)
 
 	m.mu.Lock()
-	changed := m.currentState != state || m.lastGame != game
+	changed := m.currentState != state || m.lastEmittedGame != game
 	m.currentState = state
+	m.lastEmittedGame = game
 	cb := m.onStatusChange
 	m.mu.Unlock()
 
@@ -146,7 +150,9 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, interval
 	for {
 		select {
 		case override := <-overrideChan:
+			m.mu.Lock()
 			m.overrideGame = override
+			m.mu.Unlock()
 			if override != "" {
 				log.Printf("📥 Manual game override activated: %s", override)
 			} else {
@@ -199,6 +205,7 @@ func (m *Manager) check() {
 			m.lastStoreURL = ""
 			m.lastClientID = ""
 			m.startTime = 0
+			m.buttonsRejected = false
 			m.mu.Unlock()
 		}
 		m.updateState("paused", "")
@@ -219,6 +226,7 @@ func (m *Manager) check() {
 			m.lastStoreURL = ""
 			m.lastClientID = ""
 			m.startTime = 0
+			m.buttonsRejected = false
 			m.mu.Unlock()
 		}
 		m.updateState("disconnected", "")
@@ -240,8 +248,11 @@ func (m *Manager) check() {
 	settings := m.configMgr.GetSettings()
 
 	// GFN is running, now check for a game
-	if m.overrideGame != "" {
-		gameName = m.overrideGame
+	m.mu.RLock()
+	override := m.overrideGame
+	m.mu.RUnlock()
+	if override != "" {
+		gameName = override
 	} else {
 		gameName = detectedGame
 		if gameName != "" && isGameIgnored(gameName, settings.IgnoredGames) {
@@ -260,6 +271,7 @@ func (m *Manager) check() {
 			m.lastStoreURL = ""
 			m.lastClientID = ""
 			m.startTime = 0
+			m.buttonsRejected = false
 			m.mu.Unlock()
 		}
 
@@ -275,6 +287,7 @@ func (m *Manager) check() {
 		m.mu.Lock()
 		m.startTime = time.Now().Unix()
 		m.lastGame = gameName
+		m.buttonsRejected = false
 		m.mu.Unlock()
 
 		newClientID := defaultClientID
@@ -311,7 +324,9 @@ func (m *Manager) check() {
 			m.rpc.Close()
 			m.rpc = nil
 		}
+		m.mu.Lock()
 		m.lastClientID = newClientID
+		m.mu.Unlock()
 	}
 
 	// Connect RPC if needed
@@ -357,7 +372,7 @@ func (m *Manager) check() {
 		state := resolveGFNStatus(settings)
 
 		var buttons []discord.Button
-		if settings.ShowSteamButton && m.lastStoreURL != "" {
+		if settings.ShowSteamButton && m.lastStoreURL != "" && !m.buttonsRejected {
 			buttons = append(buttons, discord.Button{
 				Label: i18n.T("presence_view_on_steam", "View on Steam"),
 				URL:   m.lastStoreURL,
@@ -380,7 +395,18 @@ func (m *Manager) check() {
 			pid = os.Getpid()
 		}
 
-		if err := m.rpc.SetActivity(pid, activity); err != nil {
+		err := m.rpc.SetActivity(pid, activity)
+		if err != nil && len(activity.Buttons) > 0 {
+			var ipcErr *discord.IPCError
+			if errors.As(err, &ipcErr) {
+				log.Printf("⚠️ Discord rejected RPC buttons (%v); retrying without buttons", ipcErr)
+				m.buttonsRejected = true
+				activity.Buttons = nil
+				err = m.rpc.SetActivity(pid, activity)
+			}
+		}
+
+		if err != nil {
 			log.Printf("❌ Error updating presence: %v", err)
 			log.Println("🔄 Discord connection lost or socket error, will reconnect...")
 			m.rpc.Close()

@@ -48,6 +48,16 @@ func New() *Detector {
 	return d
 }
 
+// NewReadOnly creates a Detector for diagnostics without installing or modifying system files.
+func NewReadOnly() *Detector {
+	d := &Detector{detectBrowser: true}
+	if isGNOME() {
+		d.extensionReady = d.testExtensionDBus()
+		d.extensionChecked = true
+	}
+	return d
+}
+
 // SetDetectBrowser toggles browser/PWA GeForce NOW window detection.
 func (d *Detector) SetDetectBrowser(enabled bool) {
 	d.mu.Lock()
