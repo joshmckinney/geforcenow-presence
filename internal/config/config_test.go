@@ -27,6 +27,9 @@ func TestNewManager(t *testing.T) {
 	if settings.PollingInterval != 10 {
 		t.Errorf("Expected default PollingInterval 10, got %d", settings.PollingInterval)
 	}
+	if !settings.ShowPlayingOnGFN {
+		t.Error("Expected default ShowPlayingOnGFN to be true")
+	}
 }
 
 func TestSaveAndLoadSettings(t *testing.T) {
@@ -84,5 +87,8 @@ func TestLoadExistingFile(t *testing.T) {
 	}
 	if settings.StartGFNOnLaunch != true {
 		t.Error("Expected StartGFNOnLaunch true")
+	}
+	if !settings.ShowPlayingOnGFN {
+		t.Error("Expected legacy config without show_playing_on_gfn to default to true")
 	}
 }

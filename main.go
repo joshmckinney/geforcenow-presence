@@ -102,6 +102,7 @@ func main() {
 
 	globalOverrideChan := make(chan string, 10)
 	intervalChan := make(chan time.Duration, 4)
+	refreshChan := make(chan struct{}, 4)
 
 	go func() {
 		for {
@@ -149,6 +150,20 @@ func main() {
 				s.EnableGameHistory = val
 				configMgr.SetSettings(s)
 				log.Printf("🛡️ Game History support %s", func() string {
+					if val {
+						return "enabled"
+					}
+					return "disabled"
+				}())
+			case val := <-uiActs.ToggleShowGFNStatus:
+				s := configMgr.GetSettings()
+				s.ShowPlayingOnGFN = val
+				configMgr.SetSettings(s)
+				select {
+				case refreshChan <- struct{}{}:
+				default:
+				}
+				log.Printf("💬 'Playing on GeForce NOW' status %s", func() string {
 					if val {
 						return "enabled"
 					}
@@ -217,7 +232,7 @@ func main() {
 		close(stop)
 	}()
 
-	pm.Run(stop, globalOverrideChan, intervalChan)
+	pm.Run(stop, globalOverrideChan, intervalChan, refreshChan)
 	log.Println("👋 GeForce NOW Rich Presence stopped")
 }
 

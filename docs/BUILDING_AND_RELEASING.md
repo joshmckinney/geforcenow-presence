@@ -63,7 +63,7 @@ GitHub Actions workflows under `.github/workflows/`:
 Starting with **Fedora 45** (RPM 6.1 + `rpm-sequoia`), RPM enforces `%_pkgverify_level all` by default and rejects unsigned packages or weak/SHA-1 signatures. Official releases are signed with a dedicated **RSA-4096 (SHA-256)** OpenPGP key, which satisfies Fedora's `DEFAULT`, `FUTURE`, and `FIPS` crypto-policies and works cleanly with `nfpm`'s native Go OpenPGP signer.
 
 - **Public Key (in repo & releases):** `RPM-GPG-KEY-geforcenow-presence`
-- **Fingerprint:** `72AA 17A8 BD5C 6BEE 3C64 5FCF F70D 44C0 E463 77E6`
+- **Fingerprint:** `482A F888 7FA3 F114 D9FE 0AC6 EF9C 38EC 2BB6 38CF`
 - **Auto-generated Release Notes:** Categorized via `.github/release.yml` whenever a `v*` tag is pushed.
 
 ### Cutting a Release

@@ -17,6 +17,7 @@ type AppSettings struct {
 	PollingInterval      int               `json:"polling_interval"`
 	StartupDelay         int               `json:"startup_delay"`
 	EnableGameHistory    bool              `json:"enable_game_history"`
+	ShowPlayingOnGFN     bool              `json:"show_playing_on_gfn"`
 	StatusColors         map[string]string `json:"status_colors"`
 }
 
@@ -42,6 +43,7 @@ func NewManager(configDir string, stateDir string) *Manager {
 			PollingInterval:      10,
 			StartupDelay:         5,
 			EnableGameHistory:    false,
+			ShowPlayingOnGFN:     true,
 			StatusColors: map[string]string{
 				"playing":      "#2ecc71",
 				"waiting":      "#f1c40f",

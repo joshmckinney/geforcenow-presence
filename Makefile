@@ -184,4 +184,10 @@ rpm: build $(NFPM_BIN)
 	VERSION=$(VERSION) $(NFPM_BIN) pkg --packager rpm --target release/
 
 package: deb rpm
+	@# GitHub Releases rewrites '~' to '.' in uploaded filenames (e.g. prereleases like 0.3.1~beta).
+	@# Normalize filenames before SHA256SUMS generation so sha256sum -c matches downloaded assets.
+	@for f in release/*~*.deb release/*~*.rpm; do \
+		[ -e "$$f" ] || continue; \
+		mv "$$f" "$${f//\~/.}"; \
+	done
 	@echo "✅ DEB and RPM packages created in release/"

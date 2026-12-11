@@ -41,5 +41,6 @@
     "tray_update_available": "发现新更新！",
     "tray_update_to": "可更新至版本 %s",
     "tray_check_updates": "检查更新",
-    "update_up_to_date": "您已是最新版本！"
+    "update_up_to_date": "您已是最新版本！",
+    "config_show_gfn_status": "显示 'Playing on GeForce NOW' 状态"
 }
