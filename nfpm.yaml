@@ -40,6 +40,17 @@ overrides:
       - zenity
       - xdg-utils
 
+rpm:
+  signature:
+    key_file: "${NFPM_SIGNING_KEY_FILE}"
+    key_id: "${NFPM_SIGNING_KEY_ID}"
+
+deb:
+  signature:
+    key_file: "${NFPM_SIGNING_KEY_FILE}"
+    key_id: "${NFPM_SIGNING_KEY_ID}"
+    type: origin
+
 scripts:
   postinstall: build/package/postinstall.sh
   preremove: build/package/preremove.sh

@@ -31,7 +31,7 @@
 
 | Requirement | Details |
 |:---|:---|
-| **OS** | Linux (tested on Fedora 43/44 with KDE Plasma, Niri, and GNOME) |
+| **OS** | Linux (tested on Fedora 43–45 with KDE Plasma, Niri, and GNOME) |
 | **GeForce NOW** | [Official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`) |
 | **Discord Client** | Official Discord (RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native or Flatpak), or [Equibop](https://github.com/Equicord/Equibop) |
 | **Desktop / Compositor** | KDE Plasma, Niri, Hyprland, GNOME (Wayland), or X11 |
@@ -52,10 +52,30 @@ Download the latest `.rpm`, `.deb`, or `.tar.gz` release from the [Releases page
 
 ```bash
 # Fedora / RHEL / openSUSE
+# 1. Import the official release signing key (required on Fedora 45+)
+sudo rpmkeys --import https://github.com/joshmckinney/geforcenow-presence/releases/latest/download/RPM-GPG-KEY-geforcenow-presence
+# 2. Install the signed RPM
 sudo dnf install ./geforcenow-presence-*.rpm
 
 # Debian / Ubuntu / Mint
 sudo apt install ./geforcenow-presence-*.deb
+```
+
+#### Verifying Releases
+
+Official releases include signed RPM/DEB packages, a GPG-signed `SHA256SUMS.asc`, the public key `RPM-GPG-KEY-geforcenow-presence`, and GitHub SLSA build provenance attestations.
+
+```bash
+# 1. Verify RPM signature (after importing RPM-GPG-KEY-geforcenow-presence)
+rpmkeys -Kv ./geforcenow-presence-*.rpm
+
+# 2. Verify SHA256SUMS signature and artifact checksums (.tar.gz, .deb, .rpm)
+gpg --import RPM-GPG-KEY-geforcenow-presence
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+
+# 3. Verify GitHub Actions build provenance (optional, requires GitHub CLI)
+gh attestation verify ./geforcenow-presence-*.rpm --owner joshmckinney
 ```
 
 ### Build from Source

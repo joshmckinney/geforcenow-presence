@@ -7,10 +7,13 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment: release
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
@@ -26,10 +29,105 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev
+          sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev gnupg
 
-      - name: Build all artifacts
+      - name: Prepare signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          if [ -z "${GPG_PRIVATE_KEY}" ]; then
+            echo "::error::GPG_PRIVATE_KEY secret is not configured in the 'release' environment. See docs/BUILDING_AND_RELEASING.md."
+            exit 1
+          fi
+
+          mkdir -p "${RUNNER_TEMP}/gnupg" release
+          chmod 700 "${RUNNER_TEMP}/gnupg"
+
+          printf '%s\n' "${GPG_PRIVATE_KEY}" > "${RUNNER_TEMP}/signing.key"
+          chmod 600 "${RUNNER_TEMP}/signing.key"
+
+          export GNUPGHOME="${RUNNER_TEMP}/gnupg"
+          gpg --batch --import "${RUNNER_TEMP}/signing.key" 2>&1
+
+          if [ -n "${GPG_KEY_ID}" ]; then
+            gpg --batch --armor --export "${GPG_KEY_ID}" > release/RPM-GPG-KEY-geforcenow-presence
+          else
+            gpg --batch --armor --export > release/RPM-GPG-KEY-geforcenow-presence
+          fi
+
+          if [ ! -s release/RPM-GPG-KEY-geforcenow-presence ]; then
+            echo "::error::Failed to export public GPG key."
+            exit 1
+          fi
+
+          if [ -f RPM-GPG-KEY-geforcenow-presence ]; then
+            repo_fpr="$(gpg --show-keys --with-colons RPM-GPG-KEY-geforcenow-presence | awk -F: '$1=="fpr"{print $10; exit}')"
+            ci_fpr="$(gpg --show-keys --with-colons release/RPM-GPG-KEY-geforcenow-presence | awk -F: '$1=="fpr"{print $10; exit}')"
+            if [ "${repo_fpr}" != "${ci_fpr}" ]; then
+              echo "::error::CI signing key fingerprint (${ci_fpr}) does not match committed RPM-GPG-KEY-geforcenow-presence (${repo_fpr})."
+              exit 1
+            fi
+          fi
+
+      - name: Build and sign artifacts
+        env:
+          NFPM_SIGNING_KEY_FILE: ${{ runner.temp }}/signing.key
+          NFPM_SIGNING_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          NFPM_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: make dist
+
+      - name: Sign SHA256SUMS
+        env:
+          GNUPGHOME: ${{ runner.temp }}/gnupg
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          sign_args=(--batch --yes --pinentry-mode loopback --digest-algo SHA256 --armor --detach-sign)
+          if [ -n "${GPG_KEY_ID}" ]; then
+            sign_args+=(--local-user "${GPG_KEY_ID}")
+          fi
+
+          if [ -n "${GPG_PASSPHRASE}" ]; then
+            printf '%s' "${GPG_PASSPHRASE}" | gpg "${sign_args[@]}" --passphrase-fd 0 --output release/SHA256SUMS.asc release/SHA256SUMS
+          else
+            gpg "${sign_args[@]}" --output release/SHA256SUMS.asc release/SHA256SUMS
+          fi
+
+      - name: Verify release signatures and checksums
+        run: |
+          set -euo pipefail
+          verify_home="$(mktemp -d)"
+          chmod 700 "${verify_home}"
+          trap 'rm -rf "${verify_home}"' EXIT
+
+          GNUPGHOME="${verify_home}" gpg --batch --import release/RPM-GPG-KEY-geforcenow-presence
+          GNUPGHOME="${verify_home}" gpg --batch --verify release/SHA256SUMS.asc release/SHA256SUMS
+          (cd release && sha256sum -c SHA256SUMS)
+
+          docker run --rm -v "${PWD}/release:/release:ro" fedora:latest bash -euo pipefail -c '
+            rpmkeys --import /release/RPM-GPG-KEY-geforcenow-presence
+            rpmkeys -Kv --define "_pkgverify_level all" /release/*.rpm
+          '
+
+      - name: Clean up temporary signing material
+        if: always()
+        run: |
+          shred -u "${RUNNER_TEMP}/signing.key" 2>/dev/null || rm -f "${RUNNER_TEMP}/signing.key"
+          rm -rf "${RUNNER_TEMP}/gnupg"
+
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            release/*.tar.gz
+            release/*.deb
+            release/*.rpm
+            release/SHA256SUMS
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -40,6 +138,8 @@ jobs:
             release/*.deb
             release/*.rpm
             release/SHA256SUMS
+            release/SHA256SUMS.asc
+            release/RPM-GPG-KEY-geforcenow-presence
           generate_release_notes: true
           draft: false
           prerelease: false

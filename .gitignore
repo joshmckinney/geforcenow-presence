@@ -15,8 +15,20 @@ config/config_path.txt
 # Build and Release
 release/
 build/nfpm
+build/nfpm-*
 build/package/geforcenow-presence
 build/package/geforcenow-presence.service.tmp
 !build/package/geforcenow-presence.desktop
 !build/package/geforcenow-presence.service
 !build/package/*.sh
+
+# Signing Keys & Secrets (never commit private keys or signatures)
+*.key
+*.pem
+*.gpg
+*.pgp
+*.asc
+*.sig
+*.sec
+.gnupg/
+!RPM-GPG-KEY-geforcenow-presence
