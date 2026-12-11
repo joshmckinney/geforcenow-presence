@@ -293,7 +293,33 @@ func main() {
 				configMgr.SetSettings(s)
 				log.Printf("🎮 Preferred GeForce NOW client set to: %s", gfnClient)
 			case <-uiActs.UpdateClicked:
-				openURL(updater.GetReleasesURL())
+				go func() {
+					ui.ShowMessage(
+						i18n.T("update_check_title", "Update Check"),
+						i18n.T("update_downloading", "Downloading and verifying update..."),
+					)
+					res, err := updater.ApplyUpdate(version, false)
+					if err != nil {
+						log.Printf("⚠️ In-app update failed: %v (opening releases page)", err)
+						ui.ShowMessage(
+							i18n.T("update_check_title", "Update Check"),
+							fmt.Sprintf(i18n.T("update_failed", "Automatic update failed (%s). Opening releases page..."), err.Error()),
+						)
+						openURL(updater.GetReleasesURL())
+						return
+					}
+					if res.UpToDate {
+						ui.ShowMessage(i18n.T("tray_title", "GeForce NOW Presence"), i18n.T("update_up_to_date", "You are on the latest version!"))
+						return
+					}
+					ui.ShowMessage(
+						i18n.T("tray_title", "GeForce NOW Presence"),
+						fmt.Sprintf(i18n.T("update_applied", "Updated to %s! Restarting..."), res.TagName),
+					)
+					if res.NeedsRestart {
+						restartApp()
+					}
+				}()
 			case colors := <-uiActs.SetColor:
 				s := configMgr.GetSettings()
 				for k, v := range colors {

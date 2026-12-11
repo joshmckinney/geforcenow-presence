@@ -15,6 +15,7 @@ import (
 	"github.com/joshmckinney/geforcenow-presence/internal/discord"
 	"github.com/joshmckinney/geforcenow-presence/internal/i18n"
 	"github.com/joshmckinney/geforcenow-presence/internal/launcher"
+	"github.com/joshmckinney/geforcenow-presence/internal/updater"
 )
 
 type waybarPayload struct {
@@ -94,6 +95,8 @@ func maybeRunCLI(args []string) (bool, int) {
 		return true, 0
 	case "doctor":
 		return true, runCLIDoctor()
+	case "update":
+		return true, runCLIUpdate(args[1:])
 	case "version":
 		fmt.Printf("geforcenow-presence %s\n", version)
 		return true, 0
@@ -125,6 +128,7 @@ Commands:
   toggle                    Toggle pause state
   force <game name>         Force a specific game name on Discord
   clear                     Clear manual game override
+  update [--check]          Check for or install the latest verified release
   doctor                    Run local environment & IPC diagnostics
   version                   Print version information
   help                      Show this help message
@@ -367,6 +371,54 @@ func runCLIDoctor() int {
 	// 6. Paths
 	fmt.Printf("[INFO] Config: %s\n", filepath.Join(configDir, "app_settings.json"))
 	fmt.Printf("[INFO] State:  %s\n", stateDir)
+	return 0
+}
+
+func runCLIUpdate(args []string) int {
+	checkOnly := false
+	for _, a := range args {
+		if a == "--check" {
+			checkOnly = true
+		}
+	}
+
+	exePath, _ := os.Executable()
+	method := updater.DetectInstallMethod(exePath)
+
+	if checkOnly {
+		newTag, err := updater.CheckForUpdate(version)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error checking for updates: %v\n", err)
+			return 1
+		}
+		if newTag == "" {
+			fmt.Printf("Already up to date (%s, install=%s).\n", version, method)
+			return 0
+		}
+		fmt.Printf("Update available: %s (current=%s, install=%s)\n", newTag, version, method)
+		return 0
+	}
+
+	fmt.Printf("Checking and verifying latest release (current=%s, install=%s)...\n", version, method)
+	res, err := updater.ApplyUpdate(version, true)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Update failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Releases page: %s\n", updater.GetReleasesURL())
+		return 1
+	}
+	if res.UpToDate {
+		fmt.Printf("Already up to date (%s).\n", version)
+		return 0
+	}
+
+	fmt.Printf("✅ %s\n", res.Message)
+	if res.NeedsRestart {
+		if exec.Command("systemctl", "--user", "is-active", "--quiet", "geforcenow-presence").Run() == nil {
+			if err := exec.Command("systemctl", "--user", "restart", "geforcenow-presence").Run(); err == nil {
+				fmt.Println("🔄 Restarted geforcenow-presence user service.")
+			}
+		}
+	}
 	return 0
 }
 
