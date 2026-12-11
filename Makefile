@@ -188,6 +188,6 @@ package: deb rpm
 	@# Normalize filenames before SHA256SUMS generation so sha256sum -c matches downloaded assets.
 	@for f in release/*~*.deb release/*~*.rpm; do \
 		[ -e "$$f" ] || continue; \
-		mv "$$f" "$${f//\~/.}"; \
+		mv "$$f" "$$(printf '%s' "$$f" | tr '~' '.')"; \
 	done
 	@echo "✅ DEB and RPM packages created in release/"
