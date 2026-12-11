@@ -45,5 +45,6 @@
     "update_check_title": "アップデート確認",
     "update_check_error": "アップデートの確認中にエラーが発生しました: %s",
     "config_show_gfn_status": "'GeForce NOW でプレイ中' ステータスを表示",
+    "config_detect_browser_gfn": "ブラウザ / PWA の GeForce NOW を検出",
     "presence_playing_on_gfn": "GeForce NOW でプレイ中"
 }

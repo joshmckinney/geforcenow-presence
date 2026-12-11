@@ -19,6 +19,7 @@ type AppSettings struct {
 	EnableGameHistory    bool              `json:"enable_game_history"`
 	ShowPlayingOnGFN     bool              `json:"show_playing_on_gfn"`
 	CustomGFNStatus      string            `json:"custom_gfn_status,omitempty"`
+	DetectBrowserGFN     bool              `json:"detect_browser_gfn"`
 	StatusColors         map[string]string `json:"status_colors"`
 }
 
@@ -45,6 +46,7 @@ func NewManager(configDir string, stateDir string) *Manager {
 			StartupDelay:         5,
 			EnableGameHistory:    false,
 			ShowPlayingOnGFN:     true,
+			DetectBrowserGFN:     true,
 			StatusColors: map[string]string{
 				"playing":      "#2ecc71",
 				"waiting":      "#f1c40f",

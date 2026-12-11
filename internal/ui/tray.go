@@ -26,6 +26,7 @@ type Actions struct {
 	ToggleAutoStart     chan bool
 	ToggleGameHistory   chan bool
 	ToggleShowGFNStatus chan bool
+	ToggleBrowserGFN    chan bool
 	UpdateClicked       chan struct{}
 	CheckUpdates        chan struct{}
 	SetColor            chan map[string]string
@@ -57,6 +58,7 @@ func StartTray(mgr *config.Manager, langDir, version string) Actions {
 		ToggleAutoStart:     make(chan bool, 1),
 		ToggleGameHistory:   make(chan bool, 1),
 		ToggleShowGFNStatus: make(chan bool, 1),
+		ToggleBrowserGFN:    make(chan bool, 1),
 		UpdateClicked:       make(chan struct{}, 1),
 		CheckUpdates:        make(chan struct{}, 1),
 		SetColor:            make(chan map[string]string, 1),
@@ -176,6 +178,7 @@ func onReady() {
 	mAutoStart := mConfig.AddSubMenuItemCheckbox(i18n.T("tray_auto_start", "Auto-start on Login"), "", isAutoStartEnabled())
 	mHistory := mConfig.AddSubMenuItemCheckbox(i18n.T("config_enable_history", "Enable Game History (30-day log)"), "", configMgr.GetSettings().EnableGameHistory)
 	mShowGFNStatus := mConfig.AddSubMenuItemCheckbox(i18n.T("config_show_gfn_status", "Show 'Playing on GeForce NOW' status"), "", configMgr.GetSettings().ShowPlayingOnGFN)
+	mDetectBrowser := mConfig.AddSubMenuItemCheckbox(i18n.T("config_detect_browser_gfn", "Detect GeForce NOW in Browser / PWA"), "", configMgr.GetSettings().DetectBrowserGFN)
 
 	mCheck := systray.AddMenuItem(i18n.T("tray_check_updates", "Check for Updates"), "")
 	systray.AddSeparator()
@@ -249,6 +252,14 @@ func onReady() {
 					mShowGFNStatus.Uncheck()
 				}
 				acts.ToggleShowGFNStatus <- val
+			case <-mDetectBrowser.ClickedCh:
+				val := !mDetectBrowser.Checked()
+				if val {
+					mDetectBrowser.Check()
+				} else {
+					mDetectBrowser.Uncheck()
+				}
+				acts.ToggleBrowserGFN <- val
 			case <-mUpdate.ClickedCh:
 				acts.UpdateClicked <- struct{}{}
 			case <-mPlayCol.ClickedCh:

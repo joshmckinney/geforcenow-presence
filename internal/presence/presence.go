@@ -52,6 +52,12 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, interval
 	ticker := time.NewTicker(m.interval)
 	defer ticker.Stop()
 
+	windowEvents := make(chan struct{}, 4)
+	m.detector.Watch(stop, windowEvents)
+
+	var debounceTimer *time.Timer
+	var debounceCh <-chan time.Time
+
 	m.check()
 
 	for {
@@ -72,9 +78,24 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, interval
 			}
 		case <-refreshChan:
 			m.check()
+		case <-windowEvents:
+			// Coalesce rapid title/focus bursts into a single immediate check
+			if debounceTimer == nil {
+				debounceTimer = time.NewTimer(150 * time.Millisecond)
+				debounceCh = debounceTimer.C
+			} else {
+				debounceTimer.Reset(150 * time.Millisecond)
+			}
+		case <-debounceCh:
+			debounceTimer = nil
+			debounceCh = nil
+			m.check()
 		case <-ticker.C:
 			m.check()
 		case <-stop:
+			if debounceTimer != nil {
+				debounceTimer.Stop()
+			}
 			log.Println("🛑 Stopping presence monitor...")
 			m.cleanup()
 			return
@@ -85,8 +106,10 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, interval
 func (m *Manager) check() {
 	var gameName string
 
-	// First check if GFN is running at all
-	if !m.detector.IsGFNRunning() {
+	// Single-pass GFN running + active game detection (supports native Flatpak & Browser/PWA)
+	gfnRunning, detectedGame := m.detector.DetectState()
+
+	if !gfnRunning {
 		if m.lastGame != "" {
 			log.Println("🎮 GFN closed, clearing presence")
 			m.clearPresence()
@@ -115,7 +138,7 @@ func (m *Manager) check() {
 	if m.overrideGame != "" {
 		gameName = m.overrideGame
 	} else {
-		gameName = m.detector.GetActiveGame()
+		gameName = detectedGame
 	}
 
 	if gameName == "" {

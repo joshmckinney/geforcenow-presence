@@ -45,5 +45,6 @@
     "update_check_title": "Güncelleme Denetimi",
     "update_check_error": "Güncellemeler denetlenirken hata oluştu: %s",
     "config_show_gfn_status": "'GeForce NOW'da oynuyor' durumunu göster",
+    "config_detect_browser_gfn": "Tarayıcıda / PWA'da GeForce NOW algıla",
     "presence_playing_on_gfn": "GeForce NOW'da oynuyor"
 }

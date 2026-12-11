@@ -45,5 +45,6 @@
     "update_check_title": "Update Check",
     "update_check_error": "Error checking for updates: %s",
     "config_show_gfn_status": "Show 'Playing on GeForce NOW' status",
+    "config_detect_browser_gfn": "Detect GeForce NOW in Browser / PWA",
     "presence_playing_on_gfn": "Playing on GeForce NOW"
 }

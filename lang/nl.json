@@ -45,5 +45,6 @@
     "update_check_title": "Updatecontrole",
     "update_check_error": "Fout bij controleren op updates: %s",
     "config_show_gfn_status": "Status 'Speelt op GeForce NOW' tonen",
+    "config_detect_browser_gfn": "GeForce NOW detecteren in browser / PWA",
     "presence_playing_on_gfn": "Speelt op GeForce NOW"
 }
