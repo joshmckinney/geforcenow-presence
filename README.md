@@ -41,8 +41,8 @@
 > **Notes:**
 > - **Browser & PWA sessions:** Supported out of the box for Chrome, Chromium, Edge, Brave, Firefox, and Vivaldi (including installed `play.geforcenow.com` PWAs). Toggle **Detect GeForce NOW in Browser / PWA** in the tray menu (or `"detect_browser_gfn"` in `app_settings.json`) to restrict detection strictly to the Flatpak app.
 > - **Vesktop / arRPC:** Ensure **Enable Rich Presence (arRPC)** is enabled in Vesktop settings. Optional 30-day **Game History** (dummy process spoofing) only applies to the official Discord desktop client, as Vesktop uses web-based arRPC rather than local process scanning.
-> - **Multiple Discord clients:** If both Discord and Vesktop are installed, choose your preferred client under **Configuration → Discord Client** in the tray (or set `"discord_client"` to `"vesktop"`, `"discord"`, `"equibop"`, or `"auto"` in `~/.config/geforcenow-presence/app_settings.json`).
-> - **Ignored games:** Add exact game titles to `"ignored_games": ["Game Name"]` in `app_settings.json` to suppress Discord Rich Presence for specific games.
+> - **Multiple Discord / GeForce NOW clients:** Choose your preferred launch targets under **Configuration → Discord Client** (`auto`, `discord`, `vesktop`, `equibop`, `legcord`) and **Configuration → GeForce NOW Client** (`auto`, `flatpak`, `browser`, `pwa`, `geforcenow-electron`), or set `"discord_launch_command"` / `"gfn_launch_command"` in `~/.config/geforcenow-presence/app_settings.json` for custom wrappers or flags.
+> - **Ignored games & persistent title overrides:** Set `"ignored_games": ["Game Name"]` to hide specific games, `"game_overrides": {"GFN Title": "Clean Name"}` to permanently remap titles, or `"custom_client_id"` to use your own fallback Discord Application ID.
 > - **Localized Discord status:** The `"Playing on GeForce NOW"` status line automatically matches your active UI language. To pin a specific string (e.g., English on international servers), set `"custom_gfn_status"` in `~/.config/geforcenow-presence/app_settings.json`.
 
 ---

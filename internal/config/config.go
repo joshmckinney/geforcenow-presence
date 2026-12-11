@@ -12,16 +12,21 @@ import (
 type AppSettings struct {
 	Language             string            `json:"language"`
 	StartGFNOnLaunch     bool              `json:"start_gfn_on_launch"`
+	GFNClient            string            `json:"gfn_client,omitempty"`
+	GFNLaunchCommand     string            `json:"gfn_launch_command,omitempty"`
 	StartDiscordOnLaunch bool              `json:"start_discord_on_launch"`
 	DiscordClient        string            `json:"discord_client,omitempty"`
+	DiscordLaunchCommand string            `json:"discord_launch_command,omitempty"`
 	PollingInterval      int               `json:"polling_interval"`
 	StartupDelay         int               `json:"startup_delay"`
 	EnableGameHistory    bool              `json:"enable_game_history"`
 	ShowPlayingOnGFN     bool              `json:"show_playing_on_gfn"`
 	CustomGFNStatus      string            `json:"custom_gfn_status,omitempty"`
+	CustomClientID       string            `json:"custom_client_id,omitempty"`
 	DetectBrowserGFN     bool              `json:"detect_browser_gfn"`
 	ShowSteamButton      bool              `json:"show_steam_button"`
 	IgnoredGames         []string          `json:"ignored_games,omitempty"`
+	GameOverrides        map[string]string `json:"game_overrides,omitempty"`
 	StatusColors         map[string]string `json:"status_colors"`
 }
 

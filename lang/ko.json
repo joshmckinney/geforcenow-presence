@@ -53,5 +53,9 @@
     "config_show_steam_button": "'Steam에서 보기' 버튼 표시",
     "tray_discord_client": "Discord 클라이언트",
     "tray_discord_client_auto": "자동",
+    "tray_gfn_client": "GeForce NOW 클라이언트",
+    "tray_gfn_client_flatpak": "공식 Flatpak",
+    "tray_gfn_client_browser": "브라우저 (play.geforcenow.com)",
+    "tray_gfn_client_pwa": "브라우저 PWA",
     "presence_view_on_steam": "Steam에서 보기"
 }

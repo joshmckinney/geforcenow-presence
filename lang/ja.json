@@ -53,5 +53,9 @@
     "config_show_steam_button": "'Steam で表示' ボタンを表示",
     "tray_discord_client": "Discord クライアント",
     "tray_discord_client_auto": "自動",
+    "tray_gfn_client": "GeForce NOW クライアント",
+    "tray_gfn_client_flatpak": "公式 Flatpak",
+    "tray_gfn_client_browser": "ブラウザ (play.geforcenow.com)",
+    "tray_gfn_client_pwa": "ブラウザ PWA",
     "presence_view_on_steam": "Steam で表示"
 }

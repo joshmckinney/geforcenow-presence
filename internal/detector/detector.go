@@ -95,7 +95,7 @@ func (d *Detector) IsNativeGFNRunning() bool {
 			continue
 		}
 
-		// cmdline uses null bytes as separators.
+		// cmdline uses null bytes as separators; Electron may also rewrite argv[0] with spaces.
 		parts := strings.Split(string(cmdline), "\x00")
 		var cleanParts []string
 		for _, p := range parts {
@@ -108,6 +108,11 @@ func (d *Detector) IsNativeGFNRunning() bool {
 		}
 
 		exePath := cleanParts[0]
+		if idx := strings.Index(exePath, " --"); idx > 0 {
+			extraFlags := strings.Fields(exePath[idx+1:])
+			exePath = strings.TrimSpace(exePath[:idx])
+			cleanParts = append([]string{exePath}, append(extraFlags, cleanParts[1:]...)...)
+		}
 		exeBase := filepath.Base(exePath)
 
 		// Check if it's a zygote/helper - they always have --type=... as an argument
@@ -119,12 +124,16 @@ func (d *Detector) IsNativeGFNRunning() bool {
 			}
 		}
 
-		// Check for GeForceNOW main process
-		isGFNMain := strings.EqualFold(exeBase, gfnProcessName) && !isTypeArgument
+		// Check for official or 3rd-party native GeForce NOW main process
+		exeBaseLower := strings.ToLower(exeBase)
+		isGFNMain := !isTypeArgument && (strings.EqualFold(exeBase, gfnProcessName) ||
+			exeBaseLower == "geforcenow-electron" ||
+			exeBaseLower == "geforce-infinity")
 
 		// Check for Flatpak/bwrap wrapper
 		cmdStrForWrapper := strings.ToLower(string(cmdline))
-		isFlatpakWrapper := strings.Contains(cmdStrForWrapper, "com.nvidia.geforcenow") &&
+		isFlatpakWrapper := (strings.Contains(cmdStrForWrapper, "com.nvidia.geforcenow") ||
+			strings.Contains(cmdStrForWrapper, "io.github.hmlendea.geforcenow-electron")) &&
 			(strings.Contains(exeBase, "flatpak") || strings.Contains(exeBase, "bwrap")) &&
 			!strings.Contains(strings.ToLower(exeBase), "spawn")
 

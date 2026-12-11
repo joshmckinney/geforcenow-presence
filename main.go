@@ -69,7 +69,7 @@ func main() {
 
 	log.Printf("GeForce NOW Rich Presence %s (Linux/Go)", version)
 
-	lockFile := filepath.Join(os.TempDir(), "geforce_presence.lock")
+	lockFile := getLockFilePath()
 	if !acquireLock(lockFile) {
 		log.Println("⚠️ Another instance is already running. Exiting.")
 		os.Exit(0)
@@ -98,10 +98,10 @@ func main() {
 	log.Printf("🌐 Language: %s", lang)
 
 	if settings.StartDiscordOnLaunch {
-		launcher.LaunchDiscord(settings.DiscordClient)
+		launcher.LaunchDiscord(settings.DiscordClient, settings.DiscordLaunchCommand)
 	}
 	if settings.StartGFNOnLaunch {
-		launcher.LaunchGFN()
+		launcher.LaunchGFN(settings.GFNClient, settings.GFNLaunchCommand)
 	}
 
 	det := detector.New()
@@ -287,6 +287,11 @@ func main() {
 				s.DiscordClient = client
 				configMgr.SetSettings(s)
 				log.Printf("💬 Preferred Discord client set to: %s", client)
+			case gfnClient := <-uiActs.SetGFNClient:
+				s := configMgr.GetSettings()
+				s.GFNClient = gfnClient
+				configMgr.SetSettings(s)
+				log.Printf("🎮 Preferred GeForce NOW client set to: %s", gfnClient)
 			case <-uiActs.UpdateClicked:
 				openURL(updater.GetReleasesURL())
 			case colors := <-uiActs.SetColor:
@@ -476,15 +481,57 @@ func openURL(url string) {
 	}
 }
 
-func toggleAutoStart(enable bool) {
-	action := "disable"
-	if enable {
-		action = "enable"
+func getLockFilePath() string {
+	if runtimeDir := os.Getenv("XDG_RUNTIME_DIR"); runtimeDir != "" {
+		if info, err := os.Stat(runtimeDir); err == nil && info.IsDir() {
+			return filepath.Join(runtimeDir, "geforce_presence.lock")
+		}
 	}
-	cmd := exec.Command("systemctl", "--user", action, "geforcenow-presence")
-	if err := cmd.Run(); err != nil {
-		log.Printf("❌ Failed to %s auto-start: %v", action, err)
+	return filepath.Join(os.TempDir(), fmt.Sprintf("geforce_presence-%d.lock", os.Getuid()))
+}
+
+func toggleAutoStart(enable bool) {
+	if _, err := exec.LookPath("systemctl"); err == nil {
+		action := "disable"
+		if enable {
+			action = "enable"
+		}
+		cmd := exec.Command("systemctl", "--user", action, "geforcenow-presence")
+		if err := cmd.Run(); err == nil {
+			log.Printf("✅ Auto-start %sd (systemd)", action)
+			return
+		}
+	}
+
+	// Fallback for non-systemd Linux sessions: XDG autostart desktop entry
+	xdgConfig := os.Getenv("XDG_CONFIG_HOME")
+	if xdgConfig == "" {
+		xdgConfig = filepath.Join(os.Getenv("HOME"), ".config")
+	}
+	autostartDir := filepath.Join(xdgConfig, "autostart")
+	desktopPath := filepath.Join(autostartDir, "geforcenow-presence.desktop")
+
+	if !enable {
+		if err := os.Remove(desktopPath); err != nil && !os.IsNotExist(err) {
+			log.Printf("❌ Failed to remove XDG autostart entry: %v", err)
+		} else {
+			log.Println("✅ Auto-start disabled (XDG autostart)")
+		}
+		return
+	}
+
+	exe, err := os.Executable()
+	if err != nil || exe == "" {
+		exe = "geforcenow-presence"
+	}
+	if err := os.MkdirAll(autostartDir, 0755); err != nil {
+		log.Printf("❌ Failed to create autostart dir: %v", err)
+		return
+	}
+	entry := fmt.Sprintf("[Desktop Entry]\nType=Application\nName=GeForce NOW Rich Presence\nComment=Discord Rich Presence for GeForce NOW\nExec=%s --delay 5\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", exe)
+	if err := os.WriteFile(desktopPath, []byte(entry), 0644); err != nil {
+		log.Printf("❌ Failed to write XDG autostart entry: %v", err)
 	} else {
-		log.Printf("✅ Auto-start %sd", action)
+		log.Printf("✅ Auto-start enabled (XDG autostart: %s)", desktopPath)
 	}
 }

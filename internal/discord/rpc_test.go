@@ -69,7 +69,7 @@ func TestFindDiscordSocketsInDirs(t *testing.T) {
 	runtimeDir := t.TempDir()
 	tmpDir := t.TempDir()
 
-	// Create mock socket files across native, Vesktop Flatpak, Discord Flatpak, Snap, and tmp
+	// Create mock socket files across native, Vesktop Flatpak, Discord Flatpak, Snap, tmp, and an arbitrary Flatpak client
 	paths := []string{
 		filepath.Join(runtimeDir, "discord-ipc-0"),
 		filepath.Join(runtimeDir, "app", "dev.vencord.Vesktop", "discord-ipc-0"),
@@ -77,6 +77,7 @@ func TestFindDiscordSocketsInDirs(t *testing.T) {
 		filepath.Join(runtimeDir, "app", "com.discordapp.Discord", "discord-ipc-0"),
 		filepath.Join(runtimeDir, "snap.discord", "discord-ipc-0"),
 		filepath.Join(tmpDir, "discord-ipc-0"),
+		filepath.Join(runtimeDir, "app", "com.legcord.Legcord", "discord-ipc-0"),
 	}
 	for _, p := range paths {
 		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {

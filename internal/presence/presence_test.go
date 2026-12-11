@@ -63,6 +63,25 @@ func TestIsGameIgnored(t *testing.T) {
 	}
 }
 
+func TestResolveDefaultClientIDAndGameOverrides(t *testing.T) {
+	if got := resolveDefaultClientID(config.AppSettings{}); got != defaultClientID {
+		t.Errorf("default client ID = %q, want %q", got, defaultClientID)
+	}
+	if got := resolveDefaultClientID(config.AppSettings{CustomClientID: " 999888777 "}); got != "999888777" {
+		t.Errorf("custom client ID = %q, want 999888777", got)
+	}
+
+	overrides := map[string]string{
+		"DOOM Eternal - Standard Edition": "DOOM Eternal",
+	}
+	if got := applyGameOverride("doom eternal - standard edition", overrides); got != "DOOM Eternal" {
+		t.Errorf("applyGameOverride() = %q, want DOOM Eternal", got)
+	}
+	if got := applyGameOverride("Portal 2", overrides); got != "Portal 2" {
+		t.Errorf("applyGameOverride(unmatched) = %q, want Portal 2", got)
+	}
+}
+
 func TestUpdateStateEmitsOnDirectGameSwitch(t *testing.T) {
 	m := &Manager{}
 	var emitted []StatusSnapshot

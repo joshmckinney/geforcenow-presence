@@ -53,5 +53,9 @@
     "config_show_steam_button": "Visa knappen 'Visa på Steam'",
     "tray_discord_client": "Discord-klient",
     "tray_discord_client_auto": "Automatisk",
+    "tray_gfn_client": "GeForce NOW-klient",
+    "tray_gfn_client_flatpak": "Officiell Flatpak",
+    "tray_gfn_client_browser": "Webbläsare (play.geforcenow.com)",
+    "tray_gfn_client_pwa": "Webbläsar-PWA",
     "presence_view_on_steam": "Visa på Steam"
 }

@@ -254,7 +254,7 @@ func (m *Manager) check() {
 	if override != "" {
 		gameName = override
 	} else {
-		gameName = detectedGame
+		gameName = applyGameOverride(detectedGame, settings.GameOverrides)
 		if gameName != "" && isGameIgnored(gameName, settings.IgnoredGames) {
 			m.logOnce("🙈 Ignoring game per ignored_games config: " + gameName)
 			gameName = ""
@@ -290,7 +290,8 @@ func (m *Manager) check() {
 		m.buttonsRejected = false
 		m.mu.Unlock()
 
-		newClientID := defaultClientID
+		fallbackClientID := resolveDefaultClientID(settings)
+		newClientID := fallbackClientID
 		discordIconURL := ""
 		match := m.appsCache.FindMatchAutoApply(gameName)
 		if match != nil {
@@ -329,11 +330,13 @@ func (m *Manager) check() {
 		m.mu.Unlock()
 	}
 
+	fallbackClientID := resolveDefaultClientID(settings)
+
 	// Connect RPC if needed
 	if m.rpc == nil || !m.rpc.IsConnected() {
 		clientID := m.lastClientID
 		if clientID == "" {
-			clientID = defaultClientID
+			clientID = fallbackClientID
 		}
 		m.rpc = discord.NewRPC(clientID)
 		if err := m.rpc.Connect(); err != nil {
@@ -353,7 +356,7 @@ func (m *Manager) check() {
 		largeText := gameName
 		smallImage := ""
 		smallText := ""
-		if m.lastClientID != defaultClientID {
+		if m.lastClientID != fallbackClientID {
 			// If we are using the native client ID, Discord already displays the game name
 			// as the top-level header. We don't want to duplicate it.
 			details = ""
@@ -438,6 +441,29 @@ func (m *Manager) cleanup() {
 		m.rpc.Close()
 		m.rpc = nil
 	}
+}
+
+func resolveDefaultClientID(settings config.AppSettings) string {
+	if custom := strings.TrimSpace(settings.CustomClientID); custom != "" {
+		return custom
+	}
+	return defaultClientID
+}
+
+func applyGameOverride(gameName string, overrides map[string]string) string {
+	target := strings.TrimSpace(gameName)
+	if target == "" || len(overrides) == 0 {
+		return gameName
+	}
+	if mapped, ok := overrides[target]; ok && strings.TrimSpace(mapped) != "" {
+		return strings.TrimSpace(mapped)
+	}
+	for k, v := range overrides {
+		if strings.EqualFold(target, strings.TrimSpace(k)) && strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
+		}
+	}
+	return gameName
 }
 
 func isGameIgnored(gameName string, ignored []string) bool {
