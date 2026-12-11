@@ -49,9 +49,24 @@
 
 ## Installation
 
-### Native Packages (Recommended)
+### Native Package Repositories (Recommended — Automatic OS Updates)
 
-Download the latest `.rpm`, `.deb`, or `.tar.gz` release from the [Releases page](https://github.com/joshmckinney/geforcenow-presence/releases/latest) and install with your package manager:
+Add the GPG-signed repository once so `dnf upgrade`, `apt upgrade`, GNOME Software, and KDE Discover update `geforcenow-presence` automatically:
+
+```bash
+# Fedora / RHEL / openSUSE (DNF)
+sudo curl -fsSL https://joshmckinney.github.io/geforcenow-presence/geforcenow-presence.repo -o /etc/yum.repos.d/geforcenow-presence.repo
+sudo dnf install geforcenow-presence
+
+# Debian / Ubuntu / Mint (APT)
+sudo curl -fsSL https://joshmckinney.github.io/geforcenow-presence/geforcenow-presence.gpg -o /usr/share/keyrings/geforcenow-presence.gpg
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/geforcenow-presence.gpg] https://joshmckinney.github.io/geforcenow-presence/apt ./" | sudo tee /etc/apt/sources.list.d/geforcenow-presence.list
+sudo apt update && sudo apt install geforcenow-presence
+```
+
+### Direct Package Download
+
+Or download the latest `.rpm`, `.deb`, or `.tar.gz` release directly from the [Releases page](https://github.com/joshmckinney/geforcenow-presence/releases/latest) and install with your package manager:
 
 ```bash
 # Fedora / RHEL / openSUSE

@@ -9,6 +9,7 @@ permissions:
   contents: write
   id-token: write
   attestations: write
+  pages: write
 
 jobs:
   build:
@@ -29,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev gnupg
+          sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev gnupg createrepo-c dpkg-dev apt-utils
 
       - name: Prepare signing key
         env:
@@ -114,6 +115,20 @@ jobs:
             rpmkeys -Kv --define "_pkgverify_level all" /release/*.rpm
           '
 
+      - name: Build signed RPM & APT repositories for GitHub Pages
+        if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
+        env:
+          GNUPGHOME: ${{ runner.temp }}/gnupg
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: bash scripts/build-pkg-repos.sh
+
+      - name: Upload Pages artifact
+        if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+
       - name: Clean up temporary signing material
         if: always()
         run: |
@@ -143,3 +158,16 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
+
+  deploy-pages:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy RPM & APT repository to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
