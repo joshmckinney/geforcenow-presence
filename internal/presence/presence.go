@@ -3,11 +3,13 @@ package presence
 import (
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
 	"github.com/joshmckinney/geforcenow-presence/internal/detector"
 	"github.com/joshmckinney/geforcenow-presence/internal/discord"
+	"github.com/joshmckinney/geforcenow-presence/internal/i18n"
 	"github.com/joshmckinney/geforcenow-presence/internal/launcher"
 	"github.com/joshmckinney/geforcenow-presence/internal/metadata"
 	"github.com/joshmckinney/geforcenow-presence/internal/ui"
@@ -204,10 +206,7 @@ func (m *Manager) check() {
 			}
 		}
 
-		state := ""
-		if m.configMgr.GetSettings().ShowPlayingOnGFN {
-			state = "Playing on GeForce NOW"
-		}
+		state := resolveGFNStatus(m.configMgr.GetSettings())
 
 		activity := &discord.Activity{
 			Details:    details,
@@ -254,6 +253,16 @@ func (m *Manager) cleanup() {
 		m.rpc.Close()
 		m.rpc = nil
 	}
+}
+
+func resolveGFNStatus(settings config.AppSettings) string {
+	if !settings.ShowPlayingOnGFN {
+		return ""
+	}
+	if custom := strings.TrimSpace(settings.CustomGFNStatus); custom != "" {
+		return custom
+	}
+	return i18n.T("presence_playing_on_gfn", "Playing on GeForce NOW")
 }
 
 func (m *Manager) logOnce(msg string) {

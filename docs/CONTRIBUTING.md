@@ -24,7 +24,7 @@ geforcenow-presence/
 │   └── updater/                      # GitHub Releases update checker
 ├── gnome-extension/                  # GNOME Shell extension source (reference copy)
 ├── config/                           # Default config templates
-└── lang/                             # Translation JSON files (10 locales)
+└── lang/                             # Translation JSON files (17 locales)
 ```
 
 ## Development Checks

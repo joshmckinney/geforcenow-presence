@@ -70,3 +70,40 @@ func TestIsGNOME(t *testing.T) {
 		t.Fatalf("expected isGNOME() = true on GNOME session")
 	}
 }
+
+func TestCleanTitleLocalized(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"English on", "Cyberpunk 2077® on GeForce NOW", "Cyberpunk 2077"},
+		{"Spanish en", "Cyberpunk 2077 en GeForce NOW", "Cyberpunk 2077"},
+		{"German auf", "Cyberpunk 2077 auf GeForce NOW", "Cyberpunk 2077"},
+		{"French sur", "The Witcher 3: Wild Hunt sur GeForce NOW", "The Witcher 3: Wild Hunt"},
+		{"Portuguese no", "Baldur's Gate 3 no GeForce NOW", "Baldur's Gate 3"},
+		{"Portuguese em", "Baldur's Gate 3 em GeForce NOW", "Baldur's Gate 3"},
+		{"Italian su", "Elden Ring su GeForce NOW", "Elden Ring"},
+		{"Dutch op", "Hollow Knight op GeForce NOW", "Hollow Knight"},
+		{"Swedish på", "Valheim på GeForce NOW", "Valheim"},
+		{"Polish w", "Cyberpunk 2077 w GeForce NOW", "Cyberpunk 2077"},
+		{"Polish na", "Cyberpunk 2077 na GeForce NOW", "Cyberpunk 2077"},
+		{"Russian в", "Cyberpunk 2077 в GeForce NOW", "Cyberpunk 2077"},
+		{"Ukrainian на", "S.T.A.L.K.E.R. 2 на GeForce NOW", "S.T.A.L.K.E.R. 2"},
+		{"Pipe separator", "Hades II | GeForce NOW", "Hades II"},
+		{"Japanese prefix", "GeForce NOW で Cyberpunk 2077", "Cyberpunk 2077"},
+		{"Korean prefix", "GeForce NOW에서 Cyberpunk 2077", "Cyberpunk 2077"},
+		{"Turkish prefix", "GeForce NOW'da Cyberpunk 2077", "Cyberpunk 2077"},
+		{"Generic lobby", "GeForce NOW", ""},
+		{"Generic games tab", "GeForce NOW - Games", ""},
+		{"Tag suffix stripped", "Apex Legends™ - W2 on GeForce NOW", "Apex Legends"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := cleanTitle(tt.input); got != tt.want {
+				t.Errorf("cleanTitle(%q) = %q, want %q", tt.input, got, tt.want)
+			}
+		})
+	}
+}

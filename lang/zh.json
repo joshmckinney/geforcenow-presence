@@ -42,5 +42,8 @@
     "tray_update_to": "可更新至版本 %s",
     "tray_check_updates": "检查更新",
     "update_up_to_date": "您已是最新版本！",
-    "config_show_gfn_status": "显示 'Playing on GeForce NOW' 状态"
+    "update_check_title": "检查更新",
+    "update_check_error": "检查更新时出错：%s",
+    "config_show_gfn_status": "显示 '正在 GeForce NOW 上游玩' 状态",
+    "presence_playing_on_gfn": "正在 GeForce NOW 上游玩"
 }

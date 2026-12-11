@@ -42,5 +42,8 @@
     "tray_update_to": "バージョン %s が利用可能です",
     "tray_check_updates": "アップデートを確認",
     "update_up_to_date": "最新バージョンを使用しています！",
-    "config_show_gfn_status": "'Playing on GeForce NOW' ステータスを表示"
+    "update_check_title": "アップデート確認",
+    "update_check_error": "アップデートの確認中にエラーが発生しました: %s",
+    "config_show_gfn_status": "'GeForce NOW でプレイ中' ステータスを表示",
+    "presence_playing_on_gfn": "GeForce NOW でプレイ中"
 }
