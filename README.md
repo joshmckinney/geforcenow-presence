@@ -23,6 +23,7 @@
 - **Box art, Discord app icons & clickable buttons** — Looks up cover art via Steam, GOG, and official Discord app icons (covering Epic, Riot, Battle.net, and Game Pass titles with zero API keys), caches lookups to disk, uses strict sequel-aware matching (`titlematch`) for Discord Client IDs, and optionally shows a **"View on Steam"** button.
 - **System tray & persistent config** — Pause/resume presence in one click, pick your preferred Discord client (`Auto`, `Discord`, `Vesktop`, `Equibop`), manage polling interval, startup delay, status icon colors, language (17 locales with automatic locale detection), browser/PWA detection, ignored games, manual overrides, auto-start, and update checks.
 - **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
+- **CLI, Waybar & diagnostics** — Control the running daemon (`status --json`, `status --waybar`, `pause`, `resume`, `toggle`, `force`, `clear`) over session D-Bus, run `geforcenow-presence doctor` for instant troubleshooting, and receive native Freedesktop desktop notifications.
 - **XDG-compliant & lightweight** — Compiled Go binary with a systemd user service and single-instance lock file.
 
 ---
@@ -124,6 +125,34 @@ make enable     # start now and enable on login
 make status     # check service status
 make restart    # restart the background service
 make disable    # stop and disable auto-start
+```
+
+### CLI & Waybar Integration
+
+Control or inspect a running daemon from scripts, keybindings, or status bars:
+
+```bash
+geforcenow-presence status             # human-readable status
+geforcenow-presence status --json      # JSON status payload
+geforcenow-presence status --waybar    # Waybar custom module JSON
+geforcenow-presence pause              # pause Discord Rich Presence
+geforcenow-presence resume             # resume Discord Rich Presence
+geforcenow-presence toggle             # toggle pause state
+geforcenow-presence force "Cyberpunk 2077"
+geforcenow-presence clear              # resume automatic detection
+geforcenow-presence doctor             # diagnose compositor, GFN & Discord IPC
+```
+
+Example **Waybar** module (`~/.config/waybar/config.jsonc`):
+
+```json
+"custom/geforcenow": {
+  "exec": "geforcenow-presence status --waybar",
+  "return-type": "json",
+  "interval": 5,
+  "format": "🎮 {}",
+  "on-click": "geforcenow-presence toggle"
+}
 ```
 
 ### System Tray

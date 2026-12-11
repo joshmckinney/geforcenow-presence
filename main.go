@@ -32,6 +32,10 @@ var version = "dev"
 var embeddedLangFS embed.FS
 
 func main() {
+	if handled, code := maybeRunCLI(os.Args[1:]); handled {
+		os.Exit(code)
+	}
+
 	delay := flag.Int("delay", 0, "Delay startup by N seconds")
 	interval := flag.Int("interval", 10, "Polling interval in seconds")
 	flag.Parse()
@@ -114,17 +118,63 @@ func main() {
 	pollInterval := time.Duration(pInterval) * time.Second
 	pm := presence.New(configMgr, det, appsCache, pollInterval)
 
-	dbusChan, err := dbussvc.StartDBusService()
+	globalOverrideChan := make(chan string, 10)
+	intervalChan := make(chan time.Duration, 4)
+	refreshChan := make(chan struct{}, 4)
+
+	dbusSvc, err := dbussvc.StartDBusService(dbussvc.Handlers{
+		GetStatus: func() dbussvc.Status {
+			snap := pm.Snapshot()
+			return dbussvc.Status{
+				State:       snap.State,
+				Game:        snap.Game,
+				ElapsedSecs: snap.ElapsedSecs,
+				Paused:      snap.Paused,
+				ClientID:    snap.ClientID,
+				Override:    snap.Override,
+				Method:      snap.Method,
+			}
+		},
+		SetPaused: func(paused bool) {
+			pm.SetPaused(paused)
+			ui.UpdatePauseItem(paused)
+			select {
+			case refreshChan <- struct{}{}:
+			default:
+			}
+		},
+		TogglePause: func() bool {
+			next := !pm.IsPaused()
+			pm.SetPaused(next)
+			ui.UpdatePauseItem(next)
+			select {
+			case refreshChan <- struct{}{}:
+			default:
+			}
+			return next
+		},
+	})
+	var dbusChan <-chan string
 	if err != nil {
 		log.Printf("⚠️ DBus service could not start: %v", err)
+	} else {
+		defer dbusSvc.Close()
+		dbusChan = dbusSvc.OverrideChan
+		pm.SetOnStatusChange(func(snap presence.StatusSnapshot) {
+			dbusSvc.EmitStatusChanged(dbussvc.Status{
+				State:       snap.State,
+				Game:        snap.Game,
+				ElapsedSecs: snap.ElapsedSecs,
+				Paused:      snap.Paused,
+				ClientID:    snap.ClientID,
+				Override:    snap.Override,
+				Method:      snap.Method,
+			})
+		})
 	}
 
 	uiActs := ui.StartTray(configMgr, langDir, version)
 	defer ui.QuitTray()
-
-	globalOverrideChan := make(chan string, 10)
-	intervalChan := make(chan time.Duration, 4)
-	refreshChan := make(chan struct{}, 4)
 
 	go func() {
 		for {
