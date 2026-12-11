@@ -3,22 +3,22 @@
 ## Overview
 
 ```text
-┌───────────────────────────┐   D-Bus / IPC   ┌───────────────────────┐
-│ Compositor / Display      │◄───────────────►│  geforcenow-presence  │
-│ (GNOME, Niri, Hypr, X11)  │  window title   │      (Go binary)      │
-└───────────────────────────┘                 │                       │
-                                              │  1. Detect GFN proc   │
-┌───────────────────────────┐   Unix Socket   │  2. Get window title  │
-│ Discord / Vesktop / etc.  │◄───────────────►│  3. Clean game name   │
-│ (Rich Presence IPC/arRPC) │  SET_ACTIVITY   │  4. Lookup metadata   │
-└───────────────────────────┘                 │  5. Update presence   │
-                                              └───────────────────────┘
+┌───────────────────────────────┐   D-Bus / IPC   ┌───────────────────────┐
+│ Compositor / Display          │◄───────────────►│  geforcenow-presence  │
+│ (GNOME, Niri, Hypr, Sway,     │  window title   │      (Go binary)      │
+│  KDE Plasma, X11)             │                 │                       │
+└───────────────────────────────┘                 │  1. Detect GFN sess.  │
+                                                  │  2. Get window title  │
+┌───────────────────────────────┐   Unix Socket   │  3. Clean/remap name  │
+│ Discord / Vesktop / Equibop   │◄───────────────►│  4. Lookup metadata   │
+│ (Rich Presence IPC / arRPC)   │  SET_ACTIVITY   │  5. Update presence   │
+└───────────────────────────────┘                 └───────────────────────┘
 ```
 
 ## Pipeline
 
 ### 1. Process & Session Detection
-`detector.DetectState()` checks `/proc` for a running native `GeForceNOW` process (ignoring Chromium/Electron `--type=` helper processes) and, when `detect_browser_gfn` is enabled, also checks for active GeForce NOW Browser / PWA (`play.geforcenow.com`) windows.
+`detector.DetectState()` checks `/proc` for a running native GeForce NOW process (official `GeForceNOW` Flatpak as well as `geforcenow-electron` and `geforce-infinity`, ignoring Chromium/Electron `--type=` helper processes) and, when `detect_browser_gfn` is enabled, also checks for active GeForce NOW Browser / PWA (`play.geforcenow.com`) windows.
 
 ### 2. Window Title Detection & Event-Driven Watching
 Because Wayland isolates window titles between applications, `detector` uses a unified window-selection pipeline across backends:
@@ -31,8 +31,8 @@ Because Wayland isolates window titles between applications, `detector` uses a u
 
 When an event-driven watcher is active, window changes trigger a debounced immediate check while the configurable polling timer remains as a fallback safety net.
 
-### 3. Title Sanitization
-GeForce NOW window titles typically include `" on GeForce NOW"` and trademark symbols (`®`, `™`). These suffixes and symbols are stripped to produce a clean game name (e.g., `Cyberpunk 2077`).
+### 3. Title Sanitization & Overrides
+GeForce NOW window titles include localized wrappers (`" on GeForce NOW"`, `" auf GeForce NOW"`, `" sur GeForce NOW"`, `"GeForce NOW で ..."`, etc.) and trademark symbols (`®`, `™`). `cleanTitle()` strips localized prepositions/prefixes and symbols to produce a clean game name (e.g., `Cyberpunk 2077`), then applies any persistent `"game_overrides"` and `"ignored_games"` filters from `app_settings.json`.
 
 ### 4. Cover Art & Metadata Pipeline
 Artwork and store links are resolved without requiring developer keys or OAuth, backed by a 14-day persistent disk cache (`$XDG_STATE_HOME/geforcenow-presence/art_cache.json`):
@@ -47,17 +47,17 @@ To display games natively on your Discord profile with cover art:
 - It passes cover art URLs in `large_image`, optional GeForce NOW small-icon badges, and optional clickable `"buttons"` in `SET_ACTIVITY`.
 
 **Client & Socket Discovery:**
-- Process detection scans `/proc` in a single pass for official Discord, Vesktop, Equibop, Legcord, ArmCord, WebCord, Dorion, Electron wrappers, and Flatpak wrappers, with a fallback live-socket check for standalone `arRPC` or unrecognized IPC clients.
-- Socket discovery scans `$XDG_RUNTIME_DIR`, Flatpak runtime directories (`app/` and `.flatpak/*/xdg-run` for Vesktop, Discord, and Equibop), Snap (`snap.discord`), and `/tmp`.
-- `Connect()` iterates over discovered sockets and skips stale or unresponsive sockets until a live IPC server completes the `v=1` handshake (with a 5-second read deadline).
+- Process detection scans `/proc` in a single pass (handling both NUL-separated and Chromium/Electron space-rewritten `argv[0]`) for official Discord, Vesktop, Equibop, Legcord, ArmCord, WebCord, Dorion, Electron wrappers, and Flatpak wrappers, with a fallback live-socket check for standalone `arRPC` or unrecognized IPC clients.
+- Socket discovery scans `$XDG_RUNTIME_DIR`, preferred Flatpak/Snap paths, dynamically globs all remaining Flatpak sandboxes (`app/*/discord-ipc-*` and `.flatpak/*/xdg-run/discord-ipc-*`), and `/tmp`.
+- `Connect()` iterates over discovered sockets and skips stale or unresponsive sockets until a live IPC server completes the `v=1` handshake (with a 5-second read deadline). `SetActivity()` parses `evt == "ERROR"` replies and automatically retries without `buttons` if a client rejects them.
 
 ### 6. Optional Game History (Process Spoofing)
 Official Discord's 30-day activity history requires seeing a local process matching the game's executable name. When `enable_game_history` is enabled:
 1. The expected executable name (e.g., `cs2.exe`) is read from the matched Discord app entry.
-2. A lightweight dummy process is launched under that name in a temporary directory.
+2. A lightweight dummy process is launched under that name in a per-user temporary directory (`/tmp/geforcenow-presence-dummies-<uid>`).
 3. Its PID is passed in `SET_ACTIVITY` so the official Discord desktop client records the session.
 
 *(Note: This only applies to the official Discord desktop client; Vesktop/arRPC does not perform local process scanning for 30-day history.)*
 
-### 7. D-Bus Control Service & CLI
-The daemon exports `com.github.joshmckinney.GFNPresence` on the user session D-Bus (`com.github.joshmckinney.GFNPresence.Control`) with methods `ForceGame`, `ClearOverride`, `SetPaused`, `TogglePause`, and `GetStatus`, plus a `StatusChanged` signal. CLI subcommands (`status`, `pause`, `resume`, `toggle`, `force`, `clear`) talk to the running daemon over D-Bus, while `doctor` inspects the local compositor, GFN session, and Discord/arRPC sockets directly. Desktop notifications use `org.freedesktop.Notifications` over session D-Bus with `notify-send`/`zenity` fallbacks.
+### 7. D-Bus Control Service, CLI & Updater
+The daemon exports `com.github.joshmckinney.GFNPresence` on the user session D-Bus (`com.github.joshmckinney.GFNPresence.Control`) with methods `ForceGame`, `ClearOverride`, `SetPaused`, `TogglePause`, and `GetStatus`, plus a `StatusChanged` signal. CLI subcommands (`status`, `pause`, `resume`, `toggle`, `force`, `clear`) talk to the running daemon over D-Bus, `doctor` inspects the local compositor, GFN session, and Discord/arRPC sockets read-only, and `update` downloads, SHA-256 verifies, and applies the latest release matching the detected install method (RPM, DEB, or local tarball). Desktop notifications use `org.freedesktop.Notifications` over session D-Bus with `notify-send`/`zenity` fallbacks.

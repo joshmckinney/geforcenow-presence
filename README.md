@@ -21,9 +21,9 @@
 - **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
 - **Automatic & instant game detection** — Detects both the official GeForce NOW Flatpak and **Browser / PWA** sessions (Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) with event-driven instant updates on Niri, Hyprland, Sway, and GNOME Wayland, plus KDE Plasma (`kdotool` / XWayland) and X11 support.
 - **Box art, Discord app icons & clickable buttons** — Looks up cover art via Steam, GOG, and official Discord app icons (covering Epic, Riot, Battle.net, and Game Pass titles with zero API keys), caches lookups to disk, uses strict sequel-aware matching (`titlematch`) for Discord Client IDs, and optionally shows a **"View on Steam"** button.
-- **System tray & persistent config** — Pause/resume presence in one click, pick your preferred Discord client (`Auto`, `Discord`, `Vesktop`, `Equibop`), manage polling interval, startup delay, status icon colors, language (17 locales with automatic locale detection), browser/PWA detection, ignored games, manual overrides, auto-start, and update checks.
+- **System tray & persistent config** — Pause/resume presence in one click, pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`, `Legcord`) and **GeForce NOW Client** (`Auto`, `Official Flatpak`, `Browser`, `Browser PWA`, `GeForce NOW Electron`), manage polling interval, startup delay, status icon colors, language (17 embedded locales with automatic detection), browser/PWA detection, ignored games, persistent title overrides, auto-start (systemd + XDG fallback), and SHA-256 verified in-app updates.
 - **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
-- **CLI, Waybar & diagnostics** — Control the running daemon (`status --json`, `status --waybar`, `pause`, `resume`, `toggle`, `force`, `clear`) over session D-Bus, run `geforcenow-presence doctor` for instant troubleshooting, and receive native Freedesktop desktop notifications.
+- **CLI, Waybar & diagnostics** — Control the running daemon (`status --json`, `status --waybar`, `pause`, `resume`, `toggle`, `force`, `clear`, `update`) over session D-Bus, run `geforcenow-presence doctor` for instant troubleshooting, and receive native Freedesktop desktop notifications.
 - **XDG-compliant & lightweight** — Compiled Go binary with a systemd user service and single-instance lock file.
 
 ---
@@ -33,8 +33,8 @@
 | Requirement | Details |
 |:---|:---|
 | **OS** | Linux (tested on Fedora 43–45 with KDE Plasma, Niri, and GNOME) |
-| **GeForce NOW** | [Official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`) or **Browser / PWA** (`play.geforcenow.com` in Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) |
-| **Discord Client** | Official Discord (RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native or Flatpak), or [Equibop](https://github.com/Equicord/Equibop) |
+| **GeForce NOW** | [Official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`), **Browser / PWA** (`play.geforcenow.com` in Chrome, Chromium, Edge, Brave, Firefox, Vivaldi), or 3rd-party Electron wrappers (`geforcenow-electron`, `geforce-infinity`) |
+| **Discord Client** | Official Discord (RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native or Flatpak), [Equibop](https://github.com/Equicord/Equibop), Legcord, ArmCord, WebCord, or Dorion |
 | **Desktop / Compositor** | KDE Plasma (Wayland/XWayland), Niri, Hyprland, Sway, GNOME (Wayland), or X11 |
 | **Build Dependencies** *(source builds only)* | Go 1.25+, GTK3 & Ayatana AppIndicator dev headers:<br>• Debian/Ubuntu: `libgtk-3-dev libayatana-appindicator3-dev`<br>• Fedora/RHEL: `gtk3-devel libayatana-appindicator-gtk3-devel` |
 
@@ -119,7 +119,7 @@ make enable
 | **Systemd Service** | `~/.config/systemd/user/geforcenow-presence.service` |
 | **Desktop Entry** | `~/.local/share/applications/geforcenow-presence.desktop` |
 
-> **GNOME Wayland only:** After the first install, log out and back in so GNOME Shell loads the window-title extension. KDE Plasma, Niri, Hyprland, and X11 work immediately without logging out.
+> **GNOME Wayland only:** After the first install, log out and back in so GNOME Shell loads the window-title extension. KDE Plasma, Niri, Hyprland, Sway, and X11 work immediately without logging out.
 
 ---
 
@@ -177,13 +177,13 @@ Example **Waybar** module (`~/.config/waybar/config.jsonc`):
 Right-click the tray icon to:
 - **Pause Presence** / resume broadcasting without stopping the daemon
 - Override or clear the detected game name (**Force Game Name...** / **Clear Override**)
-- Pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`)
+- Pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`, `Legcord`) and **GeForce NOW Client** (`Auto`, `Official Flatpak`, `Browser`, `Browser PWA`, `GeForce NOW Electron`)
 - Change polling interval (applied live) and startup delay
 - Toggle auto-start on login, launch-with-app options, 30-day Game History, **"Playing on GeForce NOW"** status line, **"View on Steam"** button, and **Browser / PWA** detection
 - Customize status icon colors (Playing, Idle, Error)
 - Switch interface language
 - Open logs (`~/.local/state/geforcenow-presence/geforce_presence.log`) or the config folder
-- Check for updates
+- Check for and apply SHA-256 verified updates in-app
 
 ---
 
@@ -211,9 +211,10 @@ rm -rf ~/.config/geforcenow-presence ~/.local/state/geforcenow-presence
 
 ## Contributing
 
-Issues and pull requests are welcome on [GitHub](https://github.com/joshmckinney/geforcenow-presence/issues). Help is especially appreciated for:
-- Additional Wayland compositors (Sway, KDE KWin, River)
-- Testing across distributions and Discord clients
+Issues and pull requests are welcome on [GitHub](https://github.com/joshmckinney/geforcenow-presence/issues). Please include the output of `geforcenow-presence doctor` when filing bug reports. Help is especially appreciated for:
+- Additional Wayland compositors (River, COSMIC, Labwc, etc.)
+- Translations and localization review (`lang/*.json`)
+- Testing across distributions, browsers, and Discord clients
 
 ---
 

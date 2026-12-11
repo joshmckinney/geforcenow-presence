@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing Guide & Architecture
+    url: https://github.com/joshmckinney/geforcenow-presence/blob/main/docs/CONTRIBUTING.md
+    about: Project layout, compositor guides, and local development checks
+  - name: Latest Releases
+    url: https://github.com/joshmckinney/geforcenow-presence/releases/latest
+    about: Check if your issue is already fixed in the newest release

@@ -1,0 +1,87 @@
+name: Bug Report
+description: Report a detection, Discord RPC, tray, updater, or packaging issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Running `geforcenow-presence doctor` gives us almost everything needed to diagnose bugs quickly.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clearly describe what went wrong and what you expected to happen.
+      placeholder: e.g. Launched Cyberpunk 2077 in Chrome PWA, tray stays on Idle instead of updating Discord.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce this?
+      placeholder: |
+        1. Start Discord / Vesktop
+        2. Launch GeForce NOW and start <Game>
+        3. Observe tray status / Discord profile
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation Method
+      options:
+        - DNF / RPM repository
+        - APT / DEB repository
+        - Direct .rpm / .deb download
+        - Tarball / Built from source (make install)
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: gfn_client
+    attributes:
+      label: GeForce NOW Client
+      options:
+        - Official NVIDIA Flatpak (com.nvidia.geforcenow)
+        - Chrome / Chromium / Brave / Edge / Vivaldi tab
+        - Browser PWA (play.geforcenow.com)
+        - Firefox / LibreWolf / Zen
+        - GeForce NOW Electron / 3rd-party wrapper
+    validations:
+      required: true
+
+  - type: dropdown
+    id: discord_client
+    attributes:
+      label: Discord Client
+      options:
+        - Official Discord (native RPM/DEB)
+        - Official Discord (Flatpak / Snap)
+        - Vesktop (native)
+        - Vesktop (Flatpak)
+        - Equibop / Legcord / Other arRPC client
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `geforcenow-presence doctor`
+      description: Run `geforcenow-presence doctor` in a terminal and paste the full output here.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Recent Logs (optional)
+      description: Paste output of `tail -n 50 ~/.local/state/geforcenow-presence/geforce_presence.log` (redact anything sensitive).
+      render: shell
+    validations:
+      required: false

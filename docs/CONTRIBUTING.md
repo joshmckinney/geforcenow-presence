@@ -1,28 +1,33 @@
 # Contributing
 
+Thanks for your interest in contributing to **GeForce NOW Rich Presence**! Bug reports, translations, compositor integrations, and pull requests are all welcome.
+
 ## Project Layout
 
 ```text
 geforcenow-presence/
-├── main.go                           # Entry point, CLI flags, logging, signal handling
+├── main.go                           # Entry point, daemon loop, embedded locales, signal/lock handling
+├── cli.go                            # CLI subcommands (status, pause/resume/toggle, force/clear, update, doctor)
 ├── Makefile                          # Build, install, uninstall, and packaging targets
 ├── go.mod                            # Go module (systray, godbus/dbus)
 ├── nfpm.yaml                         # DEB/RPM package definitions
+├── build/package/                    # Systemd service, desktop entry, .repo template, package scripts
+├── scripts/build-pkg-repos.sh        # Signed RPM (createrepo_c) and APT (InRelease) repository generator
 ├── internal/
 │   ├── config/                       # Persistent app settings (app_settings.json)
-│   ├── dbussvc/                      # D-Bus service for external game overrides
-│   ├── detector/                     # Window title detection (GNOME, Niri, Hyprland, X11)
-│   ├── discord/                      # Discord IPC client, socket discovery, apps cache
+│   ├── dbussvc/                      # Session D-Bus control service, client helpers, and StatusChanged signal
+│   ├── detector/                     # Native + Browser/PWA detection & event-driven watchers (GNOME, Niri, Hyprland, Sway, KDE KWin, X11)
+│   ├── discord/                      # Discord IPC client, dynamic socket discovery, apps cache (v2 with icons)
 │   ├── gog/                          # GOG cover art fallback lookup
-│   ├── i18n/                         # Locale detection and translation loader
-│   ├── launcher/                     # GFN/Discord/Vesktop process detection, launcher, dummy proc
-│   ├── metadata/                     # Cover art pipeline (Steam -> GOG)
-│   ├── presence/                     # Presence monitoring loop and state management
-│   ├── steam/                        # Steam Store search lookup
+│   ├── i18n/                         # POSIX/BCP-47 locale detection, embedded fallback loader, parity tests
+│   ├── launcher/                     # Configurable GFN/Discord launcher, /proc detection, UID-scoped dummy proc
+│   ├── metadata/                     # Art pipeline (14-day disk cache -> Steam -> GOG -> Discord native icons)
+│   ├── presence/                     # Presence monitoring loop, pause/stealth, game overrides, RPC button fallback
+│   ├── steam/                        # Steam Store search & URL lookup
 │   ├── titlematch/                   # Strict game title matcher (Roman numeral & sequel aware)
-│   ├── ui/                           # GTK system tray and dynamic status icons
-│   └── updater/                      # GitHub Releases update checker
-├── gnome-extension/                  # GNOME Shell extension source (reference copy)
+│   ├── ui/                           # GTK system tray, dynamic status icons, native D-Bus notifications
+│   └── updater/                      # GitHub Releases checker & SHA-256 verified in-app/CLI updater
+├── gnome-extension/                  # GNOME Shell extension source (keep in sync with internal/detector/)
 ├── config/                           # Default config templates
 └── lang/                             # Translation JSON files (17 locales)
 ```
@@ -38,13 +43,23 @@ go test -v -race ./...
 make build
 ```
 
-If you add or modify user-facing strings, update all locale files in `lang/*.json`.
+CI runs `go vet`, `golangci-lint`, `go test`, and `make build` on every pull request.
+
+## Adding or Updating Translations
+
+All locale files live in `lang/*.json` and are embedded into the binary at build time.
+1. If you add or modify any user-facing key in `lang/en.json`, update **every** file in `lang/*.json`.
+2. To add a new language `<code >.json`:
+   - Copy `lang/en.json` to `lang/<code>.json`, set `"_language_name"` to the language's native display name, and translate all values while preserving `%s` / `%d` placeholders.
+   - Add `<code>` to `knownLocales` in `internal/i18n/i18n.go`.
+   - Run `go test -v ./internal/i18n/...` — `TestLocaleFilesParity` automatically verifies valid JSON, 100% key parity, matching `fmt` placeholders, and `knownLocales` sync.
 
 ## Adding a Wayland Compositor
 
-1. Add a `getGFNTitle<Compositor>()` method in `internal/detector/detector.go` that queries the compositor's IPC/D-Bus for window titles.
-2. Wire it into the fallback chain in `getGFNWindowTitle()`.
-3. Add unit tests for the JSON/output parser in `internal/detector/detector_test.go`.
+1. Add a `getWindows<Compositor>() ([]windowInfo, bool)` method in `internal/detector/detector.go` that queries the compositor's IPC/D-Bus and returns window `{AppID, Title}` entries.
+2. Wire it into the fallback chain in `detectGFNWindow()` (window prioritization and Browser/PWA matching are handled automatically by `selectGFNWindow()`).
+3. *(Optional)* Add an event-driven watcher in `internal/detector/watch.go` and hook it into `Detector.Watch()`.
+4. Add unit tests for the JSON/output parser in `internal/detector/detector_test.go`.
 
 ## Adding Browser Support
 
@@ -52,6 +67,8 @@ Browser and PWA detection is built in for Chrome, Chromium, Brave, Edge, Firefox
 1. Add its `app_id` / `WM_CLASS` hint to `browserAppIDHints` and its window title suffix to `browserTitleSuffixes` in `internal/detector/detector.go`.
 2. Add test cases to `TestExtractBrowserGFNTitle` in `internal/detector/detector_test.go`.
 
-## Manual Game Overrides
+## Game Overrides & Filing Bug Reports
 
-If a game title does not match Steam/GOG artwork or Discord's app registry, right-click the system tray icon and select **Force Game Name...** to override the title sent to Discord.
+- **Temporary override**: Right-click the tray icon → **Force Game Name...** (or run `geforcenow-presence force "<Game>"`).
+- **Permanent override**: Add `"game_overrides": { "Detected Title": "Clean Name" }` to `~/.config/geforcenow-presence/app_settings.json`.
+- **Reporting bugs**: Please use the GitHub Bug Report template and paste the output of `geforcenow-presence doctor`.
