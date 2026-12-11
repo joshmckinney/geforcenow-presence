@@ -63,7 +63,9 @@ sudo apt install ./geforcenow-presence-*.deb
 
 #### Verifying Releases
 
-Official releases include signed RPM/DEB packages, a GPG-signed `SHA256SUMS.asc`, the public key `RPM-GPG-KEY-geforcenow-presence`, and GitHub SLSA build provenance attestations.
+Official releases include signed RPM/DEB packages, a GPG-signed `SHA256SUMS.asc`, the public key [`RPM-GPG-KEY-geforcenow-presence`](RPM-GPG-KEY-geforcenow-presence), and GitHub SLSA build provenance attestations.
+
+- **Official Release Signing Key Fingerprint:** `72AA 17A8 BD5C 6BEE 3C64 5FCF F70D 44C0 E463 77E6`
 
 ```bash
 # 1. Verify RPM signature (after importing RPM-GPG-KEY-geforcenow-presence)

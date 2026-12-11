@@ -51,7 +51,7 @@ jobs:
           chmod 600 "${RUNNER_TEMP}/signing.key"
 
           export GNUPGHOME="${RUNNER_TEMP}/gnupg"
-          gpg --batch --import "${RUNNER_TEMP}/signing.key" 2>&1
+          gpg --batch --pinentry-mode loopback --import "${RUNNER_TEMP}/signing.key" 2>&1
 
           if [ -n "${GPG_KEY_ID}" ]; then
             gpg --batch --armor --export "${GPG_KEY_ID}" > release/RPM-GPG-KEY-geforcenow-presence
