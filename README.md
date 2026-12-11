@@ -140,6 +140,8 @@ geforcenow-presence resume             # resume Discord Rich Presence
 geforcenow-presence toggle             # toggle pause state
 geforcenow-presence force "Cyberpunk 2077"
 geforcenow-presence clear              # resume automatic detection
+geforcenow-presence update             # download, SHA-256 verify, and apply latest release
+geforcenow-presence update --check     # check if a newer release is available
 geforcenow-presence doctor             # diagnose compositor, GFN & Discord IPC
 ```
 

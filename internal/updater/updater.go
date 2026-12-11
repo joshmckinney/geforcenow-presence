@@ -13,26 +13,50 @@ const (
 	releasesPageURL  = "https://github.com/joshmckinney/geforcenow-presence/releases"
 )
 
-type githubRelease struct {
-	TagName string `json:"tag_name"`
+// ReleaseAsset represents a downloadable file attached to a GitHub Release.
+type ReleaseAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+}
+
+// ReleaseInfo holds metadata about a GitHub Release.
+type ReleaseInfo struct {
+	TagName string         `json:"tag_name"`
+	HTMLURL string         `json:"html_url"`
+	Assets  []ReleaseAsset `json:"assets"`
+}
+
+// FetchLatestRelease queries GitHub for the latest non-prerelease release metadata.
+func FetchLatestRelease() (*ReleaseInfo, error) {
+	client := &http.Client{Timeout: 15 * time.Second}
+	req, err := http.NewRequest("GET", latestReleaseURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "GeForcePresence-Updater")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+	}
+
+	var release ReleaseInfo
+	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+		return nil, err
+	}
+	return &release, nil
 }
 
 // CheckForUpdate queries GitHub for the latest release tag and compares it to currentVersion.
 // It returns the new version string if an update is available, otherwise empty string.
 func CheckForUpdate(currentVersion string) (string, error) {
-	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Get(latestReleaseURL)
+	release, err := FetchLatestRelease()
 	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("unexpected status code: %d", resp.StatusCode)
-	}
-
-	var release githubRelease
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
 		return "", err
 	}
 
