@@ -100,6 +100,7 @@ func main() {
 	}
 
 	det := detector.New()
+	det.SetDetectBrowser(settings.DetectBrowserGFN)
 
 	dbusChan, err := dbussvc.StartDBusService()
 	if err != nil {
@@ -173,6 +174,21 @@ func main() {
 				default:
 				}
 				log.Printf("💬 'Playing on GeForce NOW' status %s", func() string {
+					if val {
+						return "enabled"
+					}
+					return "disabled"
+				}())
+			case val := <-uiActs.ToggleBrowserGFN:
+				s := configMgr.GetSettings()
+				s.DetectBrowserGFN = val
+				configMgr.SetSettings(s)
+				det.SetDetectBrowser(val)
+				select {
+				case refreshChan <- struct{}{}:
+				default:
+				}
+				log.Printf("🌐 Browser / PWA GeForce NOW detection %s", func() string {
 					if val {
 						return "enabled"
 					}

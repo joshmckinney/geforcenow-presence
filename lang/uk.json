@@ -45,5 +45,6 @@
     "update_check_title": "Перевірка оновлень",
     "update_check_error": "Помилка перевірки оновлень: %s",
     "config_show_gfn_status": "Показувати статус 'Грає в GeForce NOW'",
+    "config_detect_browser_gfn": "Визначати GeForce NOW у браузері / PWA",
     "presence_playing_on_gfn": "Грає в GeForce NOW"
 }

@@ -45,5 +45,6 @@
     "update_check_title": "检查更新",
     "update_check_error": "检查更新时出错：%s",
     "config_show_gfn_status": "显示 '正在 GeForce NOW 上游玩' 状态",
+    "config_detect_browser_gfn": "检测浏览器 / PWA 中的 GeForce NOW",
     "presence_playing_on_gfn": "正在 GeForce NOW 上游玩"
 }

@@ -19,7 +19,7 @@
 ## Features
 
 - **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
-- **Automatic game detection** — Reads the active GeForce NOW window title on KDE Plasma (XWayland), Niri, Hyprland, GNOME (Wayland), and X11.
+- **Automatic & instant game detection** — Detects both the official GeForce NOW Flatpak and **Browser / PWA** sessions (Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) with event-driven instant updates on Niri, Hyprland, Sway, and GNOME Wayland, plus KDE Plasma (`kdotool` / XWayland) and X11 support.
 - **Box art & official Discord app matching** — Looks up cover art via public Steam and GOG APIs (no API keys required) and fuzzy-matches titles against Discord's detectable applications list so games appear natively on your profile.
 - **System tray & persistent config** — Manage polling interval, startup delay, status icon colors, language (17 locales with automatic locale detection), manual game overrides, auto-start, and update checks from the tray.
 - **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
@@ -32,13 +32,13 @@
 | Requirement | Details |
 |:---|:---|
 | **OS** | Linux (tested on Fedora 43–45 with KDE Plasma, Niri, and GNOME) |
-| **GeForce NOW** | [Official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`) |
+| **GeForce NOW** | [Official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`) or **Browser / PWA** (`play.geforcenow.com` in Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) |
 | **Discord Client** | Official Discord (RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native or Flatpak), or [Equibop](https://github.com/Equicord/Equibop) |
-| **Desktop / Compositor** | KDE Plasma, Niri, Hyprland, GNOME (Wayland), or X11 |
+| **Desktop / Compositor** | KDE Plasma (Wayland/XWayland), Niri, Hyprland, Sway, GNOME (Wayland), or X11 |
 | **Build Dependencies** *(source builds only)* | Go 1.25+, GTK3 & Ayatana AppIndicator dev headers:<br>• Debian/Ubuntu: `libgtk-3-dev libayatana-appindicator3-dev`<br>• Fedora/RHEL: `gtk3-devel libayatana-appindicator-gtk3-devel` |
 
 > **Notes:**
-> - **Browser sessions:** Running GeForce NOW in Chrome/Edge is not currently supported — only the official Flatpak app.
+> - **Browser & PWA sessions:** Supported out of the box for Chrome, Chromium, Edge, Brave, Firefox, and Vivaldi (including installed `play.geforcenow.com` PWAs). Toggle **Detect GeForce NOW in Browser / PWA** in the tray menu (or `"detect_browser_gfn"` in `app_settings.json`) to restrict detection strictly to the Flatpak app.
 > - **Vesktop / arRPC:** Ensure **Enable Rich Presence (arRPC)** is enabled in Vesktop settings. Optional 30-day **Game History** (dummy process spoofing) only applies to the official Discord desktop client, as Vesktop uses web-based arRPC rather than local process scanning.
 > - **Multiple Discord clients:** If both Discord and Vesktop are installed, you can set `"discord_client"` to `"vesktop"`, `"discord"`, `"equibop"`, or `"auto"` in `~/.config/geforcenow-presence/app_settings.json`.
 > - **Localized Discord status:** The `"Playing on GeForce NOW"` status line automatically matches your active UI language. To pin a specific string (e.g., English on international servers), set `"custom_gfn_status"` in `~/.config/geforcenow-presence/app_settings.json`.

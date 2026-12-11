@@ -107,3 +107,114 @@ func TestCleanTitleLocalized(t *testing.T) {
 		})
 	}
 }
+
+func TestExtractBrowserGFNTitle(t *testing.T) {
+	tests := []struct {
+		name     string
+		appID    string
+		title    string
+		wantOK   bool
+		wantGame string
+	}{
+		{"Chrome game session", "google-chrome", "Cyberpunk 2077 on GeForce NOW - Google Chrome", true, "Cyberpunk 2077"},
+		{"Firefox game session", "firefox", "Baldur's Gate 3 on GeForce NOW — Mozilla Firefox", true, "Baldur's Gate 3"},
+		{"Edge game session", "microsoft-edge", "The Witcher 3: Wild Hunt on GeForce NOW - Microsoft Edge", true, "The Witcher 3: Wild Hunt"},
+		{"Brave localized German", "brave-browser", "Cyberpunk 2077 auf GeForce NOW - Brave", true, "Cyberpunk 2077"},
+		{"Vivaldi localized French", "vivaldi-stable", "Elden Ring sur GeForce NOW - Vivaldi", true, "Elden Ring"},
+		{"Chrome GFN PWA game", "chrome-play.geforcenow.com__-Default", "Hades II on GeForce NOW", true, "Hades II"},
+		{"Edge GFN PWA lobby", "msedge-play.geforcenow.com__-Default", "GeForce NOW", true, ""},
+		{"Chrome GFN lobby tab", "google-chrome", "GeForce NOW - Google Chrome", true, ""},
+		{"Chrome NVIDIA lobby tab", "google-chrome", "NVIDIA GeForce NOW - Google Chrome", true, ""},
+		{"Reject GitHub repo tab", "firefox", "joshmckinney/geforcenow-presence — Mozilla Firefox", false, ""},
+		{"Reject Reddit discussion tab", "google-chrome", "GeForce NOW Linux review : r/GeForceNOW - Google Chrome", false, ""},
+		{"Reject YouTube review tab", "brave-browser", "Testing Cyberpunk on GeForce NOW in 2026 - YouTube - Brave", false, ""},
+		{"Reject non-browser app", "code", "Cyberpunk 2077 on GeForce NOW", false, ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			normalized, ok := extractBrowserGFNTitle(tt.appID, tt.title)
+			if ok != tt.wantOK {
+				t.Fatalf("extractBrowserGFNTitle(%q, %q) ok = %v, want %v (normalized=%q)", tt.appID, tt.title, ok, tt.wantOK, normalized)
+			}
+			if ok {
+				if gotGame := cleanTitle(normalized); gotGame != tt.wantGame {
+					t.Errorf("cleanTitle(%q) = %q, want %q", normalized, gotGame, tt.wantGame)
+				}
+			}
+		})
+	}
+}
+
+func TestSelectGFNWindowPriority(t *testing.T) {
+	windows := []windowInfo{
+		{AppID: "firefox", Title: "GeForce NOW — Mozilla Firefox"},
+		{AppID: "google-chrome", Title: "Starfield on GeForce NOW - Google Chrome"},
+		{AppID: "GeForceNOW", Title: "GeForce NOW"},
+	}
+
+	// Browser enabled: picks active browser game over native lobby
+	title, found := selectGFNWindow(windows, true)
+	if !found || cleanTitle(title) != "Starfield" {
+		t.Fatalf("selectGFNWindow(detectBrowser=true) = (%q, %v), want Starfield", title, found)
+	}
+
+	// Browser disabled: ignores browser game and returns native lobby
+	title, found = selectGFNWindow(windows, false)
+	if !found || cleanTitle(title) != "" {
+		t.Fatalf("selectGFNWindow(detectBrowser=false) = (%q, %v), want native lobby", title, found)
+	}
+
+	// Native active game takes precedence over browser active game
+	windows = append(windows, windowInfo{AppID: "com.nvidia.geforcenow", Title: "Alan Wake 2 on GeForce NOW"})
+	title, found = selectGFNWindow(windows, true)
+	if !found || cleanTitle(title) != "Alan Wake 2" {
+		t.Fatalf("selectGFNWindow(native+browser) = (%q, %v), want Alan Wake 2", title, found)
+	}
+}
+
+func TestDecodeHyprlandClientsJSON(t *testing.T) {
+	payload := []byte(`[
+		{"class": "discord", "initialClass": "discord", "title": "Discord"},
+		{"class": "GeForceNOW", "initialClass": "GeForceNOW", "title": "The Witcher 3: Wild Hunt on GeForce NOW"},
+		{"class": "google-chrome", "initialClass": "google-chrome", "title": "Cyberpunk 2077 on GeForce NOW - Google Chrome"}
+	]`)
+
+	windows, err := decodeHyprlandClientsJSON(payload)
+	if err != nil {
+		t.Fatalf("decodeHyprlandClientsJSON() error: %v", err)
+	}
+	title, found := selectGFNWindow(windows, true)
+	if !found || cleanTitle(title) != "The Witcher 3: Wild Hunt" {
+		t.Fatalf("Hyprland selectGFNWindow = (%q, %v), want The Witcher 3: Wild Hunt", title, found)
+	}
+}
+
+func TestDecodeSwayTreeJSON(t *testing.T) {
+	payload := []byte(`{
+		"name": "root",
+		"nodes": [
+			{
+				"name": "workspace 1",
+				"nodes": [
+					{"name": "Discord", "app_id": "discord"},
+					{"name": "Cyberpunk 2077 on GeForce NOW - Chromium", "app_id": "chromium"}
+				],
+				"floating_nodes": [
+					{"name": "Control on GeForce NOW", "window_properties": {"class": "GeForceNOW"}}
+				]
+			}
+		]
+	}`)
+
+	windows, err := decodeSwayTreeJSON(payload)
+	if err != nil {
+		t.Fatalf("decodeSwayTreeJSON() error: %v", err)
+	}
+
+	// Floating native GFN XWayland window preferred over tiled Chromium tab
+	title, found := selectGFNWindow(windows, true)
+	if !found || cleanTitle(title) != "Control" {
+		t.Fatalf("Sway selectGFNWindow = (%q, %v), want Control", title, found)
+	}
+}

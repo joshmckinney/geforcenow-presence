@@ -45,5 +45,6 @@
     "update_check_title": "Vérification des mises à jour",
     "update_check_error": "Erreur lors de la vérification des mises à jour : %s",
     "config_show_gfn_status": "Afficher le statut 'Joue sur GeForce NOW'",
+    "config_detect_browser_gfn": "Détecter GeForce NOW dans le navigateur / PWA",
     "presence_playing_on_gfn": "Joue sur GeForce NOW"
 }

@@ -48,9 +48,9 @@ If you add or modify user-facing strings, update all locale files in `lang/*.jso
 
 ## Adding Browser Support
 
-Window detection currently targets the official GeForce NOW Flatpak (`com.nvidia.geforcenow`). To add browser support (Chrome/Edge):
-1. Update `internal/detector/detector.go` to match browser windows containing `"GeForce NOW"` in the title.
-2. Update the `WM_CLASS` filter in `gnome-extension/extension.js` (and `internal/detector/extension.js`) to include the browser classes.
+Browser and PWA detection is built in for Chrome, Chromium, Brave, Edge, Firefox, LibreWolf, Zen, Vivaldi, Opera, Thorium, Floorp, and Waterfox. To add another browser:
+1. Add its `app_id` / `WM_CLASS` hint to `browserAppIDHints` and its window title suffix to `browserTitleSuffixes` in `internal/detector/detector.go`.
+2. Add test cases to `TestExtractBrowserGFNTitle` in `internal/detector/detector_test.go`.
 
 ## Manual Game Overrides
 

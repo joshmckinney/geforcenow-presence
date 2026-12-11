@@ -17,15 +17,19 @@
 
 ## Pipeline
 
-### 1. Process Detection
-A polling loop scans `/proc` for a running `GeForceNOW` process (ignoring Chromium/Electron `--type=` helper processes). The polling interval is configurable via `--interval` or the system tray and takes effect immediately without restarting.
+### 1. Process & Session Detection
+`detector.DetectState()` checks `/proc` for a running native `GeForceNOW` process (ignoring Chromium/Electron `--type=` helper processes) and, when `detect_browser_gfn` is enabled, also checks for active GeForce NOW Browser / PWA (`play.geforcenow.com`) windows.
 
-### 2. Window Title Detection
-Because Wayland isolates window titles between applications, `detector` uses a fallback chain:
-- **Niri**: Queries `niri msg -j windows` via `NIRI_SOCKET`.
-- **Hyprland**: Queries `hyprctl clients -j` via Hyprland IPC.
-- **GNOME Wayland**: Queries the bundled GNOME Shell extension (`window-title-server@geforcenow-presence`) over session D-Bus.
-- **KDE Plasma / X11 / XWayland**: Falls back to `xprop` and `xdotool`.
+### 2. Window Title Detection & Event-Driven Watching
+Because Wayland isolates window titles between applications, `detector` uses a unified window-selection pipeline across backends:
+- **GNOME Wayland**: Queries the bundled GNOME Shell extension (`window-title-server@geforcenow-presence`) over session D-Bus (`GetWindowTitles` / `GetGFNTitle`) and subscribes to its `TitleChanged` signal.
+- **Niri**: Queries `niri msg -j windows` and streams `niri msg --json event-stream` for instant updates.
+- **Hyprland**: Queries `hyprctl clients -j` (typed JSON) and listens on Hyprland's `.socket2.sock` for instant window title events.
+- **Sway**: Walks `swaymsg -t get_tree` and subscribes to `swaymsg -m -t subscribe '["window"]'`.
+- **KDE Plasma 6 Wayland**: Queries `kdotool` when installed.
+- **XWayland / X11**: Falls back to `xprop` and `xdotool`.
+
+When an event-driven watcher is active, window changes trigger a debounced immediate check while the configurable polling timer remains as a fallback safety net.
 
 ### 3. Title Sanitization
 GeForce NOW window titles typically include `" on GeForce NOW"` and trademark symbols (`®`, `™`). These suffixes and symbols are stripped to produce a clean game name (e.g., `Cyberpunk 2077`).
