@@ -151,7 +151,7 @@ dist: release package
 	@echo "✅ All artifacts (tar.gz, deb, rpm) and checksums ready in release/"
 
 docker-release:
-	@echo "── Building release via Docker (Debian Bullseye) for maximum glibc compatibility ──"
+	@echo "── Building release via Docker (Debian Bookworm) for maximum glibc compatibility ──"
 	docker build -t geforcenow-presence-builder -f Dockerfile.build .
 	docker run --rm -v $(PWD):/app geforcenow-presence-builder bash -c "make dist VERSION=$(VERSION)"
 	sudo chown -R $(shell id -u):$(shell id -g) release/
