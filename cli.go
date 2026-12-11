@@ -329,7 +329,7 @@ func runCLIDoctor() int {
 	fmt.Printf("[OK]   Locale: %s (%d locales available, LANG=%s)\n", detectedLang, len(availLangs), valueOrNone(os.Getenv("LANG")))
 
 	// 3. GeForce NOW detection
-	det := detector.New()
+	det := detector.NewReadOnly()
 	det.SetDetectBrowser(settings.DetectBrowserGFN)
 	nativeGFN := det.IsNativeGFNRunning()
 	running, game := det.DetectState()

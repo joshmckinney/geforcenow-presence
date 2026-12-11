@@ -3,6 +3,7 @@ package discord
 import (
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"os"
@@ -187,5 +188,20 @@ func TestActivityToMapButtonsAndSmallText(t *testing.T) {
 	}
 	if btns[0]["label"] != "View on Steam" || btns[1]["label"] != "GeForce NOW" {
 		t.Errorf("unexpected buttons: %+v", btns)
+	}
+}
+
+func TestParseIPCError(t *testing.T) {
+	if err := parseIPCError([]byte(`{"evt":"READY","cmd":"DISPATCH"}`)); err != nil {
+		t.Fatalf("expected nil for READY event, got %v", err)
+	}
+
+	err := parseIPCError([]byte(`{"cmd":"SET_ACTIVITY","evt":"ERROR","data":{"code":4000,"message":"Invalid activity buttons"}}`))
+	var ipcErr *IPCError
+	if !errors.As(err, &ipcErr) {
+		t.Fatalf("expected *IPCError, got %T (%v)", err, err)
+	}
+	if ipcErr.Code != 4000 || ipcErr.Message != "Invalid activity buttons" {
+		t.Errorf("unexpected IPCError: %+v", ipcErr)
 	}
 }
