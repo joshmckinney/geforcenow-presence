@@ -46,5 +46,12 @@
     "update_check_error": "アップデートの確認中にエラーが発生しました: %s",
     "config_show_gfn_status": "'GeForce NOW でプレイ中' ステータスを表示",
     "config_detect_browser_gfn": "ブラウザ / PWA の GeForce NOW を検出",
-    "presence_playing_on_gfn": "GeForce NOW でプレイ中"
+    "presence_playing_on_gfn": "GeForce NOW でプレイ中",
+    "status_paused": "状態: 一時停止中",
+    "tooltip_paused": "GeForce NOW: プレゼンス一時停止中",
+    "tray_pause_presence": "プレゼンスを一時停止",
+    "config_show_steam_button": "'Steam で表示' ボタンを表示",
+    "tray_discord_client": "Discord クライアント",
+    "tray_discord_client_auto": "自動",
+    "presence_view_on_steam": "Steam で表示"
 }

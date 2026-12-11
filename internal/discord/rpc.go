@@ -284,6 +284,12 @@ func findDiscordSocketsInDirs(runtimeDir, tmpDir string) []string {
 	return sockets
 }
 
+// Button represents a clickable Discord Rich Presence button (max 2 per activity).
+type Button struct {
+	Label string
+	URL   string
+}
+
 // Activity represents a Discord Rich Presence activity.
 type Activity struct {
 	Details    string
@@ -291,8 +297,10 @@ type Activity struct {
 	LargeImage string
 	LargeText  string
 	SmallImage string
+	SmallText  string
 	StartTime  int64
 	PartySize  []int // [current, max]
+	Buttons    []Button
 }
 
 func (a *Activity) toMap() map[string]interface{} {
@@ -320,6 +328,9 @@ func (a *Activity) toMap() map[string]interface{} {
 	if a.SmallImage != "" {
 		assets["small_image"] = a.SmallImage
 	}
+	if a.SmallText != "" {
+		assets["small_text"] = a.SmallText
+	}
 	if len(assets) > 0 {
 		m["assets"] = assets
 	}
@@ -328,6 +339,24 @@ func (a *Activity) toMap() map[string]interface{} {
 		m["party"] = map[string]interface{}{
 			"id":   "gfn",
 			"size": a.PartySize,
+		}
+	}
+
+	if len(a.Buttons) > 0 {
+		var btns []map[string]string
+		for _, b := range a.Buttons {
+			if b.Label != "" && b.URL != "" {
+				btns = append(btns, map[string]string{
+					"label": b.Label,
+					"url":   b.URL,
+				})
+				if len(btns) == 2 {
+					break
+				}
+			}
+		}
+		if len(btns) > 0 {
+			m["buttons"] = btns
 		}
 	}
 

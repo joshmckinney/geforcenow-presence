@@ -34,15 +34,17 @@ When an event-driven watcher is active, window changes trigger a debounced immed
 ### 3. Title Sanitization
 GeForce NOW window titles typically include `" on GeForce NOW"` and trademark symbols (`®`, `™`). These suffixes and symbols are stripped to produce a clean game name (e.g., `Cyberpunk 2077`).
 
-### 4. Cover Art Lookup
-Artwork is fetched on demand from public storefront APIs without requiring developer keys or OAuth:
-1. **Steam Store Search** (`https://store.steampowered.com/api/storesearch/`): On a match, builds `https://cdn.akamai.steamstatic.com/steam/apps/<AppID>/header.jpg`.
-2. **GOG Fallback** (`https://embed.gog.com/games/ajax/filtered`): Used when Steam returns no match.
+### 4. Cover Art & Metadata Pipeline
+Artwork and store links are resolved without requiring developer keys or OAuth, backed by a 14-day persistent disk cache (`$XDG_STATE_HOME/geforcenow-presence/art_cache.json`):
+1. **Disk Cache**: Instant offline-capable lookup for previously played titles.
+2. **Steam Store Search** (`https://store.steampowered.com/api/storesearch/`): Returns `header.jpg` plus the Steam Store URL for the optional **"View on Steam"** Discord RPC button.
+3. **GOG Fallback** (`https://embed.gog.com/games/ajax/filtered`): Used when Steam returns no accurate match.
+4. **Discord Native App Icon Fallback**: Uses `icon` / `cover_image` CDN URLs from Discord's detectable applications list for non-Steam/GOG exclusives (Epic, Riot, Battle.net, Game Pass).
 
 ### 5. Discord IPC & Multi-Client Support
 To display games natively on your Discord profile with cover art:
-- The daemon caches Discord's public detectable applications list (`discord_apps_cache.json` in `$XDG_STATE_HOME/geforcenow-presence/`) and fuzzy-matches the detected game title to an official Client ID.
-- It passes the cover art URL directly in the `large_image` field of `SET_ACTIVITY`.
+- The daemon caches Discord's public detectable applications list (`discord_apps_cache.json` in `$XDG_STATE_HOME/geforcenow-presence/`) and matches titles using the sequel- and Roman-numeral-aware `internal/titlematch` scorer.
+- It passes cover art URLs in `large_image`, optional GeForce NOW small-icon badges, and optional clickable `"buttons"` in `SET_ACTIVITY`.
 
 **Client & Socket Discovery:**
 - Process detection scans `/proc` in a single pass for official Discord, Vesktop, Equibop, Legcord, ArmCord, WebCord, Dorion, Electron wrappers, and Flatpak wrappers, with a fallback live-socket check for standalone `arRPC` or unrecognized IPC clients.

@@ -46,5 +46,12 @@
     "update_check_error": "Błąd podczas sprawdzania aktualizacji: %s",
     "config_show_gfn_status": "Pokaż status 'Gra w GeForce NOW'",
     "config_detect_browser_gfn": "Wykrywaj GeForce NOW w przeglądarce / PWA",
-    "presence_playing_on_gfn": "Gra w GeForce NOW"
+    "presence_playing_on_gfn": "Gra w GeForce NOW",
+    "status_paused": "Status: Wstrzymano",
+    "tooltip_paused": "GeForce NOW: Status wstrzymany",
+    "tray_pause_presence": "Wstrzymaj status",
+    "config_show_steam_button": "Pokaż przycisk 'Zobacz na Steam'",
+    "tray_discord_client": "Klient Discord",
+    "tray_discord_client_auto": "Automatyczny",
+    "presence_view_on_steam": "Zobacz na Steam"
 }

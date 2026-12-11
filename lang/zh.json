@@ -46,5 +46,12 @@
     "update_check_error": "检查更新时出错：%s",
     "config_show_gfn_status": "显示 '正在 GeForce NOW 上游玩' 状态",
     "config_detect_browser_gfn": "检测浏览器 / PWA 中的 GeForce NOW",
-    "presence_playing_on_gfn": "正在 GeForce NOW 上游玩"
+    "presence_playing_on_gfn": "正在 GeForce NOW 上游玩",
+    "status_paused": "状态：已暂停",
+    "tooltip_paused": "GeForce NOW：状态已暂停",
+    "tray_pause_presence": "暂停状态显示",
+    "config_show_steam_button": "显示 '在 Steam 上查看' 按钮",
+    "tray_discord_client": "Discord 客户端",
+    "tray_discord_client_auto": "自动",
+    "presence_view_on_steam": "在 Steam 上查看"
 }

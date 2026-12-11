@@ -46,5 +46,12 @@
     "update_check_error": "Ошибка при проверке обновлений: %s",
     "config_show_gfn_status": "Показывать статус 'Играет в GeForce NOW'",
     "config_detect_browser_gfn": "Определять GeForce NOW в браузере / PWA",
-    "presence_playing_on_gfn": "Играет в GeForce NOW"
+    "presence_playing_on_gfn": "Играет в GeForce NOW",
+    "status_paused": "Статус: На паузе",
+    "tooltip_paused": "GeForce NOW: Присутствие приостановлено",
+    "tray_pause_presence": "Приостановить присутствие",
+    "config_show_steam_button": "Показывать кнопку 'Открыть в Steam'",
+    "tray_discord_client": "Клиент Discord",
+    "tray_discord_client_auto": "Авто",
+    "presence_view_on_steam": "Открыть в Steam"
 }

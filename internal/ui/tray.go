@@ -27,6 +27,9 @@ type Actions struct {
 	ToggleGameHistory   chan bool
 	ToggleShowGFNStatus chan bool
 	ToggleBrowserGFN    chan bool
+	ToggleSteamButton   chan bool
+	TogglePause         chan bool
+	SetDiscordClient    chan string
 	UpdateClicked       chan struct{}
 	CheckUpdates        chan struct{}
 	SetColor            chan map[string]string
@@ -37,6 +40,7 @@ var acts Actions
 var configMgr *config.Manager
 var sysLangDir string
 var mPlaying *systray.MenuItem
+var mPause *systray.MenuItem
 var mInterval *systray.MenuItem
 var mDelay *systray.MenuItem
 var mUpdate *systray.MenuItem
@@ -59,6 +63,9 @@ func StartTray(mgr *config.Manager, langDir, version string) Actions {
 		ToggleGameHistory:   make(chan bool, 1),
 		ToggleShowGFNStatus: make(chan bool, 1),
 		ToggleBrowserGFN:    make(chan bool, 1),
+		ToggleSteamButton:   make(chan bool, 1),
+		TogglePause:         make(chan bool, 1),
+		SetDiscordClient:    make(chan string, 1),
 		UpdateClicked:       make(chan struct{}, 1),
 		CheckUpdates:        make(chan struct{}, 1),
 		SetColor:            make(chan map[string]string, 1),
@@ -88,6 +95,13 @@ func SetStatus(state string, gameName string) {
 		systray.SetTooltip(i18n.T("tooltip_waiting", "GeForce NOW: Waiting for game..."))
 		if mPlaying != nil {
 			mPlaying.SetTitle(i18n.T("status_idle", "Status: Idle"))
+			mPlaying.Show()
+		}
+	case "paused":
+		systray.SetIcon(iconYellow)
+		systray.SetTooltip(i18n.T("tooltip_paused", "GeForce NOW: Presence Paused"))
+		if mPlaying != nil {
+			mPlaying.SetTitle(i18n.T("status_paused", "Status: Paused"))
 			mPlaying.Show()
 		}
 	case "error":
@@ -123,6 +137,7 @@ func onReady() {
 	systray.AddSeparator()
 	mForce := systray.AddMenuItem(i18n.T("tray_force_game", "Force Game Name..."), "")
 	mClear := systray.AddMenuItem(i18n.T("tray_clear_override", "Clear Override"), "")
+	mPause = systray.AddMenuItemCheckbox(i18n.T("tray_pause_presence", "Pause Presence"), "", false)
 
 	systray.AddSeparator()
 	mLogs := systray.AddMenuItem(i18n.T("tray_open_logs", "Open Logs"), "")
@@ -178,7 +193,43 @@ func onReady() {
 	mAutoStart := mConfig.AddSubMenuItemCheckbox(i18n.T("tray_auto_start", "Auto-start on Login"), "", isAutoStartEnabled())
 	mHistory := mConfig.AddSubMenuItemCheckbox(i18n.T("config_enable_history", "Enable Game History (30-day log)"), "", configMgr.GetSettings().EnableGameHistory)
 	mShowGFNStatus := mConfig.AddSubMenuItemCheckbox(i18n.T("config_show_gfn_status", "Show 'Playing on GeForce NOW' status"), "", configMgr.GetSettings().ShowPlayingOnGFN)
+	mShowSteamBtn := mConfig.AddSubMenuItemCheckbox(i18n.T("config_show_steam_button", "Show 'View on Steam' button"), "", configMgr.GetSettings().ShowSteamButton)
 	mDetectBrowser := mConfig.AddSubMenuItemCheckbox(i18n.T("config_detect_browser_gfn", "Detect GeForce NOW in Browser / PWA"), "", configMgr.GetSettings().DetectBrowserGFN)
+
+	mDiscordClient := mConfig.AddSubMenuItem(i18n.T("tray_discord_client", "Discord Client"), "")
+	currClient := strings.ToLower(strings.TrimSpace(s.DiscordClient))
+	if currClient == "" {
+		currClient = "auto"
+	}
+	clientOptions := []struct {
+		id    string
+		label string
+	}{
+		{"auto", i18n.T("tray_discord_client_auto", "Auto")},
+		{"discord", "Discord"},
+		{"vesktop", "Vesktop"},
+		{"equibop", "Equibop"},
+	}
+	clientItems := make(map[string]*systray.MenuItem, len(clientOptions))
+	for _, opt := range clientOptions {
+		clientItems[opt.id] = mDiscordClient.AddSubMenuItemCheckbox(opt.label, "", currClient == opt.id)
+	}
+	for _, opt := range clientOptions {
+		item := clientItems[opt.id]
+		clientID := opt.id
+		go func(mi *systray.MenuItem, cid string) {
+			for range mi.ClickedCh {
+				for k, other := range clientItems {
+					if k == cid {
+						other.Check()
+					} else {
+						other.Uncheck()
+					}
+				}
+				acts.SetDiscordClient <- cid
+			}
+		}(item, clientID)
+	}
 
 	mCheck := systray.AddMenuItem(i18n.T("tray_check_updates", "Check for Updates"), "")
 	systray.AddSeparator()
@@ -196,6 +247,14 @@ func onReady() {
 				}
 			case <-mClear.ClickedCh:
 				acts.OverrideChan <- ""
+			case <-mPause.ClickedCh:
+				val := !mPause.Checked()
+				if val {
+					mPause.Check()
+				} else {
+					mPause.Uncheck()
+				}
+				acts.TogglePause <- val
 			case <-mLogs.ClickedCh:
 				openLogs()
 			case <-mStartGFN.ClickedCh:
@@ -252,6 +311,14 @@ func onReady() {
 					mShowGFNStatus.Uncheck()
 				}
 				acts.ToggleShowGFNStatus <- val
+			case <-mShowSteamBtn.ClickedCh:
+				val := !mShowSteamBtn.Checked()
+				if val {
+					mShowSteamBtn.Check()
+				} else {
+					mShowSteamBtn.Uncheck()
+				}
+				acts.ToggleSteamButton <- val
 			case <-mDetectBrowser.ClickedCh:
 				val := !mDetectBrowser.Checked()
 				if val {
@@ -325,6 +392,18 @@ func UpdateIntervalItems(current int) {
 func UpdateDelayItems(current int) {
 	if mDelay != nil {
 		mDelay.SetTitle(fmt.Sprintf(i18n.T("tray_startup_delay", "Delay: %ds"), current))
+	}
+}
+
+// UpdatePauseItem syncs the tray Pause Presence checkbox state.
+func UpdatePauseItem(paused bool) {
+	if mPause == nil {
+		return
+	}
+	if paused {
+		mPause.Check()
+	} else {
+		mPause.Uncheck()
 	}
 }
 

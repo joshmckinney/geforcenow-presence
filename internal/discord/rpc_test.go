@@ -158,3 +158,34 @@ func TestRPCConnectStaleFallbackAndActivity(t *testing.T) {
 		t.Fatalf("ClearActivity failed: %v", err)
 	}
 }
+
+func TestActivityToMapButtonsAndSmallText(t *testing.T) {
+	act := &Activity{
+		Details:    "Cyberpunk 2077",
+		State:      "Playing on GeForce NOW",
+		LargeImage: "https://cdn.akamai.steamstatic.com/steam/apps/1091500/header.jpg",
+		LargeText:  "Cyberpunk 2077",
+		SmallImage: "geforce_now",
+		SmallText:  "GeForce NOW",
+		Buttons: []Button{
+			{Label: "View on Steam", URL: "https://store.steampowered.com/app/1091500/"},
+			{Label: "", URL: "https://ignored.example"},
+			{Label: "GeForce NOW", URL: "https://play.geforcenow.com"},
+			{Label: "Overflow Button", URL: "https://overflow.example"},
+		},
+	}
+
+	m := act.toMap()
+	assets, ok := m["assets"].(map[string]string)
+	if !ok || assets["small_text"] != "GeForce NOW" {
+		t.Fatalf("expected small_text in assets, got %+v", m["assets"])
+	}
+
+	btns, ok := m["buttons"].([]map[string]string)
+	if !ok || len(btns) != 2 {
+		t.Fatalf("expected 2 valid buttons (capped at 2), got %+v", m["buttons"])
+	}
+	if btns[0]["label"] != "View on Steam" || btns[1]["label"] != "GeForce NOW" {
+		t.Errorf("unexpected buttons: %+v", btns)
+	}
+}
