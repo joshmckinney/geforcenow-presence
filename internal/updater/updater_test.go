@@ -308,3 +308,69 @@ func TestExtractAndReplaceLocal(t *testing.T) {
 		t.Fatalf("replaced binary = %q, want %q", string(got), string(newBin))
 	}
 }
+
+func TestExtractAndReplaceLocalUpdatesLangAndRejectsZipSlip(t *testing.T) {
+	xdgData := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", xdgData)
+	langDir := filepath.Join(xdgData, "geforcenow-presence", "lang")
+	if err := os.MkdirAll(langDir, 0755); err != nil {
+		t.Fatalf("mkdir langDir: %v", err)
+	}
+
+	buildTar := func(entries map[string][]byte) string {
+		tarPath := filepath.Join(t.TempDir(), "release.tar.gz")
+		f, err := os.Create(tarPath)
+		if err != nil {
+			t.Fatalf("create archive: %v", err)
+		}
+		gz := gzip.NewWriter(f)
+		tw := tar.NewWriter(gz)
+		for name, body := range entries {
+			if err := tw.WriteHeader(&tar.Header{
+				Name: name,
+				Mode: 0644,
+				Size: int64(len(body)),
+			}); err != nil {
+				t.Fatalf("write tar header %s: %v", name, err)
+			}
+			if _, err := tw.Write(body); err != nil {
+				t.Fatalf("write tar body %s: %v", name, err)
+			}
+		}
+		_ = tw.Close()
+		_ = gz.Close()
+		_ = f.Close()
+		return tarPath
+	}
+
+	exePath := filepath.Join(t.TempDir(), "geforcenow-presence")
+	if err := os.WriteFile(exePath, []byte("old"), 0755); err != nil {
+		t.Fatalf("write exe: %v", err)
+	}
+
+	goodTar := buildTar(map[string][]byte{
+		"geforcenow-presence-v1.2.1/geforcenow-presence": []byte("new-bin"),
+		"geforcenow-presence-v1.2.1/lang/pt-BR.json":     []byte(`{"ok":"OK"}`),
+		"geforcenow-presence-v1.2.1/lang/bad.name.json":  []byte(`{"ignored":true}`),
+	})
+	if err := extractAndReplaceLocal(goodTar, exePath); err != nil {
+		t.Fatalf("extractAndReplaceLocal valid archive failed: %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(langDir, "pt-BR.json")); err != nil || string(data) != `{"ok":"OK"}` {
+		t.Fatalf("pt-BR.json not updated: data=%q err=%v", string(data), err)
+	}
+	if _, err := os.Stat(filepath.Join(langDir, "bad.name.json")); !os.IsNotExist(err) {
+		t.Fatal("unsafe locale filename bad.name.json should not be written")
+	}
+
+	badTar := buildTar(map[string][]byte{
+		"geforcenow-presence-v1.2.1/lang/../../escape.json": []byte(`{"evil":true}`),
+		"geforcenow-presence-v1.2.1/geforcenow-presence":    []byte("new-bin"),
+	})
+	if err := extractAndReplaceLocal(badTar, exePath); err == nil {
+		t.Fatal("extractAndReplaceLocal succeeded on archive containing '..', want error")
+	}
+	if _, err := os.Stat(filepath.Join(xdgData, "escape.json")); !os.IsNotExist(err) {
+		t.Fatal("escape.json was written outside langDir")
+	}
+}
