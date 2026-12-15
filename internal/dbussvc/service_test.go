@@ -15,7 +15,7 @@ func TestGFNServiceMethods(t *testing.T) {
 			GetStatus: func() Status {
 				return Status{
 					State:  "playing",
-					Game:   "Cyberpunk 2077",
+					Game:   "Neon Horizon 2099",
 					Paused: paused,
 				}
 			},
@@ -29,11 +29,11 @@ func TestGFNServiceMethods(t *testing.T) {
 		},
 	}
 
-	if derr := svc.ForceGame("Hades II"); derr != nil {
+	if derr := svc.ForceGame("Cinder II"); derr != nil {
 		t.Fatalf("ForceGame error: %v", derr)
 	}
-	if got := <-overrideCh; got != "Hades II" {
-		t.Errorf("overrideChan = %q, want Hades II", got)
+	if got := <-overrideCh; got != "Cinder II" {
+		t.Errorf("overrideChan = %q, want Cinder II", got)
 	}
 
 	if derr := svc.ClearOverride(); derr != nil {
@@ -58,7 +58,7 @@ func TestGFNServiceMethods(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &st); err != nil {
 		t.Fatalf("unmarshal status JSON: %v", err)
 	}
-	if st.State != "playing" || st.Game != "Cyberpunk 2077" || !st.Paused {
+	if st.State != "playing" || st.Game != "Neon Horizon 2099" || !st.Paused {
 		t.Errorf("unexpected status: %+v", st)
 	}
 

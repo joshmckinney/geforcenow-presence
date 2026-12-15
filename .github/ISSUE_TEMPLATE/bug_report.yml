@@ -13,7 +13,7 @@ body:
     attributes:
       label: What happened?
       description: Clearly describe what went wrong and what you expected to happen.
-      placeholder: e.g. Launched Cyberpunk 2077 in Chrome PWA, tray stays on Idle instead of updating Discord.
+      placeholder: e.g. Launched Example Game in Chrome PWA, tray stays on Idle instead of updating Discord.
     validations:
       required: true
 

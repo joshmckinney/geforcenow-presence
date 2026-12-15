@@ -6,7 +6,7 @@ import (
 )
 
 // romanToArabic maps standalone Roman numerals (2..16) to Arabic digits.
-// Single "i" is handled separately so titles like "I Am Bread" are not treated as "1".
+// Single "i" is handled separately so titles like "I Am Example" are not treated as "1".
 var romanToArabic = map[string]string{
 	"ii":   "2",
 	"iii":  "3",
@@ -143,7 +143,7 @@ func Score(query, candidate string) (float64, bool) {
 }
 
 func tokenize(s string) []string {
-	// Strip apostrophes inside words so "Baldur's" == "Baldurs"
+	// Strip apostrophes inside words so "Ember's" == "Embers"
 	cleaned := strings.NewReplacer("'", "", "’", "", "™", "", "®", "", "©", "").Replace(strings.ToLower(s))
 
 	var raw []string
@@ -166,7 +166,7 @@ func tokenize(s string) []string {
 			tokens = append(tokens, arabic)
 			continue
 		}
-		// Treat trailing standalone "i" as "1" (e.g. "Final Fantasy I"), not leading "I Am Bread"
+		// Treat trailing standalone "i" as "1" (e.g. "Chronicle Quest I"), not leading "I Am Example"
 		if tok == "i" && i > 0 && i == len(raw)-1 {
 			tokens = append(tokens, "1")
 			continue

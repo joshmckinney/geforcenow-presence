@@ -9,19 +9,19 @@ import (
 
 func TestParseNiriWindowsJSON(t *testing.T) {
 	realSessionPayload := []byte(`[
-		{"id":75,"title":"@Mark - Discord","app_id":"discord","pid":80914,"workspace_id":7,"is_focused":false},
+		{"id":75,"title":"@Alex - Discord","app_id":"discord","pid":80914,"workspace_id":7,"is_focused":false},
 		{"id":70,"title":"All Mail (157 unread)","app_id":"org.gnome.Evolution","pid":65459,"workspace_id":1,"is_focused":false},
-		{"id":71,"title":"POSTAL 4: No Regerts on GeForce NOW","app_id":"GeForceNOW","pid":3428,"workspace_id":7,"is_focused":false}
+		{"id":71,"title":"Orbit Runner 4: Low Gravity on GeForce NOW","app_id":"GeForceNOW","pid":3428,"workspace_id":7,"is_focused":false}
 	]`)
 
 	got := parseNiriWindowsJSON(realSessionPayload)
-	want := "POSTAL 4: No Regerts on GeForce NOW"
+	want := "Orbit Runner 4: Low Gravity on GeForce NOW"
 	if got != want {
 		t.Fatalf("parseNiriWindowsJSON() = %q, want %q", got, want)
 	}
 
-	if cleaned := cleanTitle(got); cleaned != "POSTAL 4: No Regerts" {
-		t.Fatalf("cleanTitle(%q) = %q, want %q", got, cleaned, "POSTAL 4: No Regerts")
+	if cleaned := cleanTitle(got); cleaned != "Orbit Runner 4: Low Gravity" {
+		t.Fatalf("cleanTitle(%q) = %q, want %q", got, cleaned, "Orbit Runner 4: Low Gravity")
 	}
 }
 
@@ -29,17 +29,17 @@ func TestParseNiriWindowsJSON_PrefersActiveGameWindow(t *testing.T) {
 	multiWindowPayload := []byte(`[
 		{"id":1,"title":"GeForce NOW","app_id":"GeForceNOW"},
 		{"id":2,"title":"GeForce NOW","app_id":"geforcenow-presence"},
-		{"id":3,"title":"Cyberpunk 2077® on GeForce NOW","app_id":"com.nvidia.geforcenow"}
+		{"id":3,"title":"Neon Horizon 2099® on GeForce NOW","app_id":"com.nvidia.geforcenow"}
 	]`)
 
 	got := parseNiriWindowsJSON(multiWindowPayload)
-	want := "Cyberpunk 2077® on GeForce NOW"
+	want := "Neon Horizon 2099® on GeForce NOW"
 	if got != want {
 		t.Fatalf("parseNiriWindowsJSON() = %q, want %q", got, want)
 	}
 
-	if cleaned := cleanTitle(got); cleaned != "Cyberpunk 2077" {
-		t.Fatalf("cleanTitle(%q) = %q, want %q", got, cleaned, "Cyberpunk 2077")
+	if cleaned := cleanTitle(got); cleaned != "Neon Horizon 2099" {
+		t.Fatalf("cleanTitle(%q) = %q, want %q", got, cleaned, "Neon Horizon 2099")
 	}
 }
 
@@ -82,26 +82,26 @@ func TestCleanTitleLocalized(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"English on", "Cyberpunk 2077® on GeForce NOW", "Cyberpunk 2077"},
-		{"Spanish en", "Cyberpunk 2077 en GeForce NOW", "Cyberpunk 2077"},
-		{"German auf", "Cyberpunk 2077 auf GeForce NOW", "Cyberpunk 2077"},
-		{"French sur", "The Witcher 3: Wild Hunt sur GeForce NOW", "The Witcher 3: Wild Hunt"},
-		{"Portuguese no", "Baldur's Gate 3 no GeForce NOW", "Baldur's Gate 3"},
-		{"Portuguese em", "Baldur's Gate 3 em GeForce NOW", "Baldur's Gate 3"},
-		{"Italian su", "Elden Ring su GeForce NOW", "Elden Ring"},
-		{"Dutch op", "Hollow Knight op GeForce NOW", "Hollow Knight"},
-		{"Swedish på", "Valheim på GeForce NOW", "Valheim"},
-		{"Polish w", "Cyberpunk 2077 w GeForce NOW", "Cyberpunk 2077"},
-		{"Polish na", "Cyberpunk 2077 na GeForce NOW", "Cyberpunk 2077"},
-		{"Russian в", "Cyberpunk 2077 в GeForce NOW", "Cyberpunk 2077"},
-		{"Ukrainian на", "S.T.A.L.K.E.R. 2 на GeForce NOW", "S.T.A.L.K.E.R. 2"},
-		{"Pipe separator", "Hades II | GeForce NOW", "Hades II"},
-		{"Japanese prefix", "GeForce NOW で Cyberpunk 2077", "Cyberpunk 2077"},
-		{"Korean prefix", "GeForce NOW에서 Cyberpunk 2077", "Cyberpunk 2077"},
-		{"Turkish prefix", "GeForce NOW'da Cyberpunk 2077", "Cyberpunk 2077"},
+		{"English on", "Neon Horizon 2099® on GeForce NOW", "Neon Horizon 2099"},
+		{"Spanish en", "Neon Horizon 2099 en GeForce NOW", "Neon Horizon 2099"},
+		{"German auf", "Neon Horizon 2099 auf GeForce NOW", "Neon Horizon 2099"},
+		{"French sur", "The Wanderer 3: Frost Peak sur GeForce NOW", "The Wanderer 3: Frost Peak"},
+		{"Portuguese no", "Ember's Gate 3 no GeForce NOW", "Ember's Gate 3"},
+		{"Portuguese em", "Ember's Gate 3 em GeForce NOW", "Ember's Gate 3"},
+		{"Italian su", "Ashen Crown su GeForce NOW", "Ashen Crown"},
+		{"Dutch op", "Cavern Sentinel op GeForce NOW", "Cavern Sentinel"},
+		{"Swedish på", "Fjordlands på GeForce NOW", "Fjordlands"},
+		{"Polish w", "Neon Horizon 2099 w GeForce NOW", "Neon Horizon 2099"},
+		{"Polish na", "Neon Horizon 2099 na GeForce NOW", "Neon Horizon 2099"},
+		{"Russian в", "Neon Horizon 2099 в GeForce NOW", "Neon Horizon 2099"},
+		{"Ukrainian на", "D.R.I.F.T.E.R. 2 на GeForce NOW", "D.R.I.F.T.E.R. 2"},
+		{"Pipe separator", "Cinder II | GeForce NOW", "Cinder II"},
+		{"Japanese prefix", "GeForce NOW で Neon Horizon 2099", "Neon Horizon 2099"},
+		{"Korean prefix", "GeForce NOW에서 Neon Horizon 2099", "Neon Horizon 2099"},
+		{"Turkish prefix", "GeForce NOW'da Neon Horizon 2099", "Neon Horizon 2099"},
 		{"Generic lobby", "GeForce NOW", ""},
 		{"Generic games tab", "GeForce NOW - Games", ""},
-		{"Tag suffix stripped", "Apex Legends™ - W2 on GeForce NOW", "Apex Legends"},
+		{"Tag suffix stripped", "Summit Rivals™ - W2 on GeForce NOW", "Summit Rivals"},
 	}
 
 	for _, tt := range tests {
@@ -121,19 +121,19 @@ func TestExtractBrowserGFNTitle(t *testing.T) {
 		wantOK   bool
 		wantGame string
 	}{
-		{"Chrome game session", "google-chrome", "Cyberpunk 2077 on GeForce NOW - Google Chrome", true, "Cyberpunk 2077"},
-		{"Firefox game session", "firefox", "Baldur's Gate 3 on GeForce NOW — Mozilla Firefox", true, "Baldur's Gate 3"},
-		{"Edge game session", "microsoft-edge", "The Witcher 3: Wild Hunt on GeForce NOW - Microsoft Edge", true, "The Witcher 3: Wild Hunt"},
-		{"Brave localized German", "brave-browser", "Cyberpunk 2077 auf GeForce NOW - Brave", true, "Cyberpunk 2077"},
-		{"Vivaldi localized French", "vivaldi-stable", "Elden Ring sur GeForce NOW - Vivaldi", true, "Elden Ring"},
-		{"Chrome GFN PWA game", "chrome-play.geforcenow.com__-Default", "Hades II on GeForce NOW", true, "Hades II"},
+		{"Chrome game session", "google-chrome", "Neon Horizon 2099 on GeForce NOW - Google Chrome", true, "Neon Horizon 2099"},
+		{"Firefox game session", "firefox", "Ember's Gate 3 on GeForce NOW — Mozilla Firefox", true, "Ember's Gate 3"},
+		{"Edge game session", "microsoft-edge", "The Wanderer 3: Frost Peak on GeForce NOW - Microsoft Edge", true, "The Wanderer 3: Frost Peak"},
+		{"Brave localized German", "brave-browser", "Neon Horizon 2099 auf GeForce NOW - Brave", true, "Neon Horizon 2099"},
+		{"Vivaldi localized French", "vivaldi-stable", "Ashen Crown sur GeForce NOW - Vivaldi", true, "Ashen Crown"},
+		{"Chrome GFN PWA game", "chrome-play.geforcenow.com__-Default", "Cinder II on GeForce NOW", true, "Cinder II"},
 		{"Edge GFN PWA lobby", "msedge-play.geforcenow.com__-Default", "GeForce NOW", true, ""},
 		{"Chrome GFN lobby tab", "google-chrome", "GeForce NOW - Google Chrome", true, ""},
 		{"Chrome NVIDIA lobby tab", "google-chrome", "NVIDIA GeForce NOW - Google Chrome", true, ""},
 		{"Reject GitHub repo tab", "firefox", "joshmckinney/geforcenow-presence — Mozilla Firefox", false, ""},
 		{"Reject Reddit discussion tab", "google-chrome", "GeForce NOW Linux review : r/GeForceNOW - Google Chrome", false, ""},
-		{"Reject YouTube review tab", "brave-browser", "Testing Cyberpunk on GeForce NOW in 2026 - YouTube - Brave", false, ""},
-		{"Reject non-browser app", "code", "Cyberpunk 2077 on GeForce NOW", false, ""},
+		{"Reject YouTube review tab", "brave-browser", "Testing Neon Horizon 2099 on GeForce NOW in 2026 - YouTube - Brave", false, ""},
+		{"Reject non-browser app", "code", "Neon Horizon 2099 on GeForce NOW", false, ""},
 	}
 
 	for _, tt := range tests {
@@ -154,14 +154,14 @@ func TestExtractBrowserGFNTitle(t *testing.T) {
 func TestSelectGFNWindowPriority(t *testing.T) {
 	windows := []windowInfo{
 		{AppID: "firefox", Title: "GeForce NOW — Mozilla Firefox"},
-		{AppID: "google-chrome", Title: "Starfield on GeForce NOW - Google Chrome"},
+		{AppID: "google-chrome", Title: "Starward on GeForce NOW - Google Chrome"},
 		{AppID: "GeForceNOW", Title: "GeForce NOW"},
 	}
 
 	// Browser enabled: picks active browser game over native lobby
 	title, found := selectGFNWindow(windows, true)
-	if !found || cleanTitle(title) != "Starfield" {
-		t.Fatalf("selectGFNWindow(detectBrowser=true) = (%q, %v), want Starfield", title, found)
+	if !found || cleanTitle(title) != "Starward" {
+		t.Fatalf("selectGFNWindow(detectBrowser=true) = (%q, %v), want Starward", title, found)
 	}
 
 	// Browser disabled: ignores browser game and returns native lobby
@@ -171,18 +171,18 @@ func TestSelectGFNWindowPriority(t *testing.T) {
 	}
 
 	// Native active game takes precedence over browser active game
-	windows = append(windows, windowInfo{AppID: "com.nvidia.geforcenow", Title: "Alan Wake 2 on GeForce NOW"})
+	windows = append(windows, windowInfo{AppID: "com.nvidia.geforcenow", Title: "Lantern Watch 2 on GeForce NOW"})
 	title, found = selectGFNWindow(windows, true)
-	if !found || cleanTitle(title) != "Alan Wake 2" {
-		t.Fatalf("selectGFNWindow(native+browser) = (%q, %v), want Alan Wake 2", title, found)
+	if !found || cleanTitle(title) != "Lantern Watch 2" {
+		t.Fatalf("selectGFNWindow(native+browser) = (%q, %v), want Lantern Watch 2", title, found)
 	}
 }
 
 func TestDecodeHyprlandClientsJSON(t *testing.T) {
 	payload := []byte(`[
 		{"class": "discord", "initialClass": "discord", "title": "Discord"},
-		{"class": "GeForceNOW", "initialClass": "GeForceNOW", "title": "The Witcher 3: Wild Hunt on GeForce NOW"},
-		{"class": "google-chrome", "initialClass": "google-chrome", "title": "Cyberpunk 2077 on GeForce NOW - Google Chrome"}
+		{"class": "GeForceNOW", "initialClass": "GeForceNOW", "title": "The Wanderer 3: Frost Peak on GeForce NOW"},
+		{"class": "google-chrome", "initialClass": "google-chrome", "title": "Neon Horizon 2099 on GeForce NOW - Google Chrome"}
 	]`)
 
 	windows, err := decodeHyprlandClientsJSON(payload)
@@ -190,8 +190,8 @@ func TestDecodeHyprlandClientsJSON(t *testing.T) {
 		t.Fatalf("decodeHyprlandClientsJSON() error: %v", err)
 	}
 	title, found := selectGFNWindow(windows, true)
-	if !found || cleanTitle(title) != "The Witcher 3: Wild Hunt" {
-		t.Fatalf("Hyprland selectGFNWindow = (%q, %v), want The Witcher 3: Wild Hunt", title, found)
+	if !found || cleanTitle(title) != "The Wanderer 3: Frost Peak" {
+		t.Fatalf("Hyprland selectGFNWindow = (%q, %v), want The Wanderer 3: Frost Peak", title, found)
 	}
 }
 
@@ -203,10 +203,10 @@ func TestDecodeSwayTreeJSON(t *testing.T) {
 				"name": "workspace 1",
 				"nodes": [
 					{"name": "Discord", "app_id": "discord"},
-					{"name": "Cyberpunk 2077 on GeForce NOW - Chromium", "app_id": "chromium"}
+					{"name": "Neon Horizon 2099 on GeForce NOW - Chromium", "app_id": "chromium"}
 				],
 				"floating_nodes": [
-					{"name": "Control on GeForce NOW", "window_properties": {"class": "GeForceNOW"}}
+					{"name": "Signal Break on GeForce NOW", "window_properties": {"class": "GeForceNOW"}}
 				]
 			}
 		]
@@ -219,8 +219,8 @@ func TestDecodeSwayTreeJSON(t *testing.T) {
 
 	// Floating native GFN XWayland window preferred over tiled Chromium tab
 	title, found := selectGFNWindow(windows, true)
-	if !found || cleanTitle(title) != "Control" {
-		t.Fatalf("Sway selectGFNWindow = (%q, %v), want Control", title, found)
+	if !found || cleanTitle(title) != "Signal Break" {
+		t.Fatalf("Sway selectGFNWindow = (%q, %v), want Signal Break", title, found)
 	}
 }
 

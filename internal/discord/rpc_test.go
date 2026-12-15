@@ -154,10 +154,10 @@ func TestRPCConnectStaleFallbackAndActivity(t *testing.T) {
 	}
 
 	err := rpc.SetActivity(os.Getpid(), &Activity{
-		Details:    "Cyberpunk 2077",
+		Details:    "Neon Horizon 2099",
 		State:      "Playing on GeForce NOW",
 		LargeImage: "https://example.com/header.jpg",
-		LargeText:  "Cyberpunk 2077",
+		LargeText:  "Neon Horizon 2099",
 		StartTime:  1700000000,
 	})
 	if err != nil {
@@ -171,14 +171,14 @@ func TestRPCConnectStaleFallbackAndActivity(t *testing.T) {
 
 func TestActivityToMapButtonsAndSmallText(t *testing.T) {
 	act := &Activity{
-		Details:    "Cyberpunk 2077",
+		Details:    "Neon Horizon 2099",
 		State:      "Playing on GeForce NOW",
-		LargeImage: "https://cdn.akamai.steamstatic.com/steam/apps/1091500/header.jpg",
-		LargeText:  "Cyberpunk 2077",
+		LargeImage: "https://example.com/apps/999001/header.jpg",
+		LargeText:  "Neon Horizon 2099",
 		SmallImage: "geforce_now",
 		SmallText:  "GeForce NOW",
 		Buttons: []Button{
-			{Label: "View on Steam", URL: "https://store.steampowered.com/app/1091500/"},
+			{Label: "View on Steam", URL: "https://example.com/app/999001/"},
 			{Label: "", URL: "https://ignored.example"},
 			{Label: "GeForce NOW", URL: "https://play.geforcenow.com"},
 			{Label: "Overflow Button", URL: "https://overflow.example"},

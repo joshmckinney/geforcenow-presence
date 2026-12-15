@@ -21,7 +21,7 @@
 
 - **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
 - **Automatic & instant game detection** — Detects both the official GeForce NOW Flatpak and **Browser / PWA** sessions (Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) with event-driven instant updates on Niri, Hyprland, Sway, and GNOME Wayland, plus KDE Plasma (`kdotool` / XWayland) and X11 support.
-- **Box art, Discord app icons & clickable buttons** — Looks up cover art via Steam, GOG, and official Discord app icons (covering Epic, Riot, Battle.net, and Game Pass titles with zero API keys), caches lookups to disk, uses strict sequel-aware matching (`titlematch`) for Discord Client IDs, and optionally shows a **"View on Steam"** button.
+- **Box art, Discord app icons & clickable buttons** — Looks up cover art via Steam, GOG, and official Discord app icons (covering titles from other storefronts as well with zero API keys), caches lookups to disk, uses strict sequel-aware matching (`titlematch`) for Discord Client IDs, and optionally shows a **"View on Steam"** button.
 - **System tray & persistent config** — Pause/resume presence in one click, pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`, `Legcord`) and **GeForce NOW Client** (`Auto`, `Official Flatpak`, `Browser`, `Browser PWA`, `GeForce NOW Electron`), manage polling interval, startup delay, status icon colors, language (17 embedded locales with automatic detection), browser/PWA detection, ignored games, persistent title overrides, auto-start (systemd + XDG fallback), and PGP + SHA-256 verified in-app updates.
 - **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
 - **CLI, Waybar & diagnostics** — Control the running daemon (`status --json`, `status --waybar`, `pause`, `resume`, `toggle`, `force`, `clear`) over session D-Bus, apply verified updates (`update`), run `geforcenow-presence doctor` for instant troubleshooting, and receive native Freedesktop desktop notifications.
@@ -154,7 +154,7 @@ geforcenow-presence status --waybar    # Waybar custom module JSON
 geforcenow-presence pause              # pause Discord Rich Presence
 geforcenow-presence resume             # resume Discord Rich Presence
 geforcenow-presence toggle             # toggle pause state
-geforcenow-presence force "Cyberpunk 2077"
+geforcenow-presence force "Example Game"
 geforcenow-presence clear              # resume automatic detection
 geforcenow-presence update             # download, PGP + SHA-256 verify, and apply latest release
 geforcenow-presence update --check     # check if a newer release is available
@@ -231,4 +231,4 @@ Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
 
 ## Disclaimer
 
-This project is not affiliated with NVIDIA, GeForce NOW, Discord, or Valve. All trademarks belong to their respective owners. See [LICENSE](LICENSE) for full terms.
+This project is not affiliated with NVIDIA, GeForce NOW, Discord, Valve, or GOG. All trademarks belong to their respective owners. See [LICENSE](LICENSE) for full terms.
