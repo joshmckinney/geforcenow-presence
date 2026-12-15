@@ -7,7 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/ProtonMail/go-crypto v1.5.2
 	github.com/getlantern/systray v1.2.2
-	github.com/godbus/dbus/v5 v5.2.2
+	github.com/godbus/dbus/v5 v5.2.4
 )
 
 require (
