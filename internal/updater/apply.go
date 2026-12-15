@@ -483,10 +483,13 @@ func extractAndReplaceLocal(tarGzPath, exePath string) error {
 	if xdgData == "" {
 		xdgData = filepath.Join(os.Getenv("HOME"), ".local", "share")
 	}
-	userLangDir := filepath.Join(xdgData, "geforcenow-presence", "lang")
-	updateLangDir := false
+	userLangDir := filepath.Clean(filepath.Join(xdgData, "geforcenow-presence", "lang"))
+	var langRoot *os.Root
 	if info, err := os.Stat(userLangDir); err == nil && info.IsDir() {
-		updateLangDir = true
+		if r, err := os.OpenRoot(userLangDir); err == nil {
+			langRoot = r
+			defer func() { _ = langRoot.Close() }()
+		}
 	}
 
 	binaryUpdated := false
@@ -502,6 +505,9 @@ func extractAndReplaceLocal(tarGzPath, exePath string) error {
 			continue
 		}
 
+		if strings.Contains(hdr.Name, "..") || filepath.IsAbs(hdr.Name) {
+			return fmt.Errorf("unsafe archive entry path: %q", hdr.Name)
+		}
 		cleanName := filepath.Clean(hdr.Name)
 		if strings.HasPrefix(cleanName, "..") || filepath.IsAbs(cleanName) {
 			return fmt.Errorf("unsafe archive entry path: %q", hdr.Name)
@@ -542,11 +548,13 @@ func extractAndReplaceLocal(tarGzPath, exePath string) error {
 		}
 
 		// Refresh user locale files if ~/.local/share/geforcenow-presence/lang exists
-		if updateLangDir && strings.HasSuffix(base, ".json") && strings.Contains(cleanName, "/lang/") && base == filepath.Clean(base) {
+		if langRoot != nil && strings.Contains(cleanName, "/lang/") && isSafeLocaleFilename(base) {
 			langDst := filepath.Join(userLangDir, base)
-			data, err := io.ReadAll(io.LimitReader(tr, maxLangFileBytes+1))
-			if err == nil && int64(len(data)) <= maxLangFileBytes {
-				_ = os.WriteFile(langDst, data, 0644)
+			if strings.HasPrefix(langDst, userLangDir+string(filepath.Separator)) {
+				data, err := io.ReadAll(io.LimitReader(tr, maxLangFileBytes+1))
+				if err == nil && int64(len(data)) <= maxLangFileBytes {
+					_ = langRoot.WriteFile(base, data, 0644)
+				}
 			}
 		}
 	}
@@ -555,6 +563,23 @@ func extractAndReplaceLocal(tarGzPath, exePath string) error {
 		return fmt.Errorf("archive %s did not contain geforcenow-presence binary", filepath.Base(tarGzPath))
 	}
 	return nil
+}
+
+// isSafeLocaleFilename allows strictly single-component locale JSON names (e.g. "en.json", "pt-BR.json").
+func isSafeLocaleFilename(name string) bool {
+	if !strings.HasSuffix(name, ".json") {
+		return false
+	}
+	stem := strings.TrimSuffix(name, ".json")
+	if stem == "" {
+		return false
+	}
+	for _, r := range stem {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '-' && r != '_' {
+			return false
+		}
+	}
+	return true
 }
 
 func installSystemPackage(kind, pkgPath string, interactive bool) error {
