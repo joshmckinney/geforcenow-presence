@@ -5,3 +5,4 @@ enabled=1
 gpgcheck=1
 repo_gpgcheck=1
 gpgkey=https://joshmckinney.github.io/geforcenow-presence/RPM-GPG-KEY-geforcenow-presence
+metadata_expire=6h
