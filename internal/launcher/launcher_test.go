@@ -75,7 +75,7 @@ func TestMatchesDiscordProcess(t *testing.T) {
 		},
 		{
 			name:    "self process ignored",
-			rawCmd:  "/home/josh/.local/bin/geforcenow-presence\x00--interval\x005\x00",
+			rawCmd:  "/home/user/.local/bin/geforcenow-presence\x00--interval\x005\x00",
 			wantHit: false,
 		},
 		{

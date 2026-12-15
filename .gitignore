@@ -7,6 +7,7 @@ GeForce-NOW-Rich-Presence
 
 # Config
 config/config_path.txt
+config/discord_apps_cache.json
 .env
 
 # IDE

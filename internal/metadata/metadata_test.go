@@ -19,7 +19,7 @@ func TestResolveDiscordIconFallbackAndCache(t *testing.T) {
 	InitCache(cacheFile)
 	t.Cleanup(func() { InitCache("") })
 
-	discordIcon := "https://cdn.discordapp.com/app-icons/400/fortnite.png?size=512"
+	discordIcon := "https://cdn.discordapp.com/app-icons/400/skyline.png?size=512"
 	meta := Resolve("NonExistentExclusiveGame98765", discordIcon)
 	if meta.ImageURL != discordIcon || meta.Source != "discord" {
 		t.Fatalf("Resolve() = %+v, want Discord icon fallback", meta)
@@ -38,19 +38,19 @@ func TestArtCacheExpiration(t *testing.T) {
 		entries: make(map[string]GameMetadata),
 		nowFunc: func() time.Time { return time.Unix(1_700_000_000, 0) },
 	}
-	c.set("Cyberpunk 2077", GameMetadata{
-		ImageURL: "https://example.com/cp.jpg",
-		StoreURL: "https://store.steampowered.com/app/1091500/",
+	c.set("Neon Horizon 2099", GameMetadata{
+		ImageURL: "https://example.com/nh.jpg",
+		StoreURL: "https://example.com/app/999001/",
 		Source:   "steam",
 	})
 
-	if _, ok := c.get("Cyberpunk 2077"); !ok {
+	if _, ok := c.get("Neon Horizon 2099"); !ok {
 		t.Fatal("expected fresh cache hit")
 	}
 
 	// Advance past 14-day TTL
 	c.nowFunc = func() time.Time { return time.Unix(1_700_000_000, 0).Add(15 * 24 * time.Hour) }
-	if _, ok := c.get("Cyberpunk 2077"); ok {
+	if _, ok := c.get("Neon Horizon 2099"); ok {
 		t.Fatal("expected expired cache miss")
 	}
 }

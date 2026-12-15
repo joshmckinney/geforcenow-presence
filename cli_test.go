@@ -30,10 +30,10 @@ func TestFormatElapsed(t *testing.T) {
 func TestFormatWaybarStatus(t *testing.T) {
 	playing := formatWaybarStatus(dbussvc.Status{
 		State:       "playing",
-		Game:        "Cyberpunk 2077",
+		Game:        "Neon Horizon 2099",
 		ElapsedSecs: 4320,
 	})
-	if playing.Class != "playing" || playing.Text != "Cyberpunk 2077 (1h 12m)" {
+	if playing.Class != "playing" || playing.Text != "Neon Horizon 2099 (1h 12m)" {
 		t.Errorf("unexpected playing Waybar payload: %+v", playing)
 	}
 

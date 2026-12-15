@@ -32,14 +32,14 @@ Because Wayland isolates window titles between applications, `detector` uses a u
 When an event-driven watcher is active, window changes trigger a debounced immediate check while the configurable polling timer remains as a fallback safety net.
 
 ### 3. Title Sanitization & Overrides
-GeForce NOW window titles include localized wrappers (`" on GeForce NOW"`, `" auf GeForce NOW"`, `" sur GeForce NOW"`, `"GeForce NOW で ..."`, etc.) and trademark symbols (`®`, `™`). `cleanTitle()` strips localized prepositions/prefixes and symbols to produce a clean game name (e.g., `Cyberpunk 2077`), then applies any persistent `"game_overrides"` and `"ignored_games"` filters from `app_settings.json`.
+GeForce NOW window titles include localized wrappers (`" on GeForce NOW"`, `" auf GeForce NOW"`, `" sur GeForce NOW"`, `"GeForce NOW で ..."`, etc.) and trademark symbols (`®`, `™`). `cleanTitle()` strips localized prepositions/prefixes and symbols to produce a clean game name (e.g., `Example Game`), then applies any persistent `"game_overrides"` and `"ignored_games"` filters from `app_settings.json`.
 
 ### 4. Cover Art & Metadata Pipeline
 Artwork and store links are resolved without requiring developer keys or OAuth, backed by a 14-day persistent disk cache (`$XDG_STATE_HOME/geforcenow-presence/art_cache.json`):
 1. **Disk Cache**: Instant offline-capable lookup for previously played titles.
 2. **Steam Store Search** (`https://store.steampowered.com/api/storesearch/`): Returns `header.jpg` plus the Steam Store URL for the optional **"View on Steam"** Discord RPC button.
 3. **GOG Fallback** (`https://embed.gog.com/games/ajax/filtered`): Used when Steam returns no accurate match.
-4. **Discord Native App Icon Fallback**: Uses `icon` / `cover_image` CDN URLs from Discord's detectable applications list for non-Steam/GOG exclusives (Epic, Riot, Battle.net, Game Pass).
+4. **Discord Native App Icon Fallback**: Uses `icon` / `cover_image` CDN URLs from Discord's detectable applications list for non-Steam/GOG exclusives (such as titles on other third-party storefronts).
 
 ### 5. Discord IPC & Multi-Client Support
 To display games natively on your Discord profile with cover art:
@@ -53,7 +53,7 @@ To display games natively on your Discord profile with cover art:
 
 ### 6. Optional Game History (Process Spoofing)
 Official Discord's 30-day activity history requires seeing a local process matching the game's executable name. When `enable_game_history` is enabled:
-1. The expected executable name (e.g., `cs2.exe`) is read from the matched Discord app entry.
+1. The expected executable name (e.g., `game.exe`) is read from the matched Discord app entry.
 2. A lightweight dummy process is launched under that name in a user-private (`0700`) directory (`$XDG_RUNTIME_DIR/geforcenow-presence-dummies`, falling back to `$XDG_CACHE_HOME/geforcenow-presence/geforcenow-presence-dummies` or a randomized temp directory) with path-traversal and symlink checks.
 3. Its PID is passed in `SET_ACTIVITY` so the official Discord desktop client records the session.
 
