@@ -158,7 +158,7 @@ func (c *AppsCache) fetchFromAPI() ([]DiscordApp, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("discord API returned status %d", resp.StatusCode)

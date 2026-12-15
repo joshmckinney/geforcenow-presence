@@ -8,11 +8,7 @@ import (
 )
 
 func TestNewManager(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "config_test")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	m := NewManager(tmpDir, tmpDir)
 	if m == nil {
@@ -33,11 +29,7 @@ func TestNewManager(t *testing.T) {
 }
 
 func TestSaveAndLoadSettings(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "config_test_save")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	m := NewManager(tmpDir, tmpDir)
 	newSettings := AppSettings{
@@ -60,11 +52,7 @@ func TestSaveAndLoadSettings(t *testing.T) {
 }
 
 func TestLoadExistingFile(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "config_test_existing")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	tmpDir := t.TempDir()
 
 	settingsPath := filepath.Join(tmpDir, "app_settings.json")
 	content := `{
@@ -85,7 +73,7 @@ func TestLoadExistingFile(t *testing.T) {
 	if settings.PollingInterval != 60 {
 		t.Errorf("Expected PollingInterval 60, got %d", settings.PollingInterval)
 	}
-	if settings.StartGFNOnLaunch != true {
+	if !settings.StartGFNOnLaunch {
 		t.Error("Expected StartGFNOnLaunch true")
 	}
 	if !settings.ShowPlayingOnGFN {

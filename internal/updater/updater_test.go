@@ -2,12 +2,19 @@ package updater
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/ProtonMail/go-crypto/openpgp/armor"
+	openpgp "github.com/ProtonMail/go-crypto/openpgp/v2"
 )
 
 func TestIsNewer(t *testing.T) {
@@ -45,6 +52,7 @@ func TestSelectAsset(t *testing.T) {
 		{Name: "geforcenow-presence_1.1.0_amd64.deb", BrowserDownloadURL: "https://example/deb"},
 		{Name: "geforcenow-presence-linux-amd64-v1.1.0.tar.gz", BrowserDownloadURL: "https://example/tar"},
 		{Name: "SHA256SUMS", BrowserDownloadURL: "https://example/sums"},
+		{Name: "SHA256SUMS.asc", BrowserDownloadURL: "https://example/sums.asc"},
 	}
 
 	rpm, sums := SelectAsset(assets, InstallRPM)
@@ -60,6 +68,11 @@ func TestSelectAsset(t *testing.T) {
 	loc, _ := SelectAsset(assets, InstallLocal)
 	if loc == nil || loc.Name != "geforcenow-presence-linux-amd64-v1.1.0.tar.gz" {
 		t.Fatalf("SelectAsset(Local) = %+v", loc)
+	}
+
+	sig := SelectChecksumsSignature(assets)
+	if sig == nil || sig.Name != "SHA256SUMS.asc" {
+		t.Fatalf("SelectChecksumsSignature() = %+v, want SHA256SUMS.asc", sig)
 	}
 }
 
@@ -86,6 +99,170 @@ func TestParseAndVerifySHA256(t *testing.T) {
 	badHash := "0000000000000000000000000000000000000000000000000000000000000000"
 	if err := VerifyFileSHA256(filePath, badHash); err == nil {
 		t.Fatal("expected VerifyFileSHA256 to reject tampered hash")
+	}
+}
+
+func TestEmbeddedPublicKeyMatchesRepoRoot(t *testing.T) {
+	repoKeyPath := filepath.Join("..", "..", "RPM-GPG-KEY-geforcenow-presence")
+	repoKey, err := os.ReadFile(repoKeyPath)
+	if err != nil {
+		t.Fatalf("read repo signing key %s: %v", repoKeyPath, err)
+	}
+	if !bytes.Equal(embeddedSigningKey, repoKey) {
+		t.Fatal("internal/updater/release-signing-key.asc is out of sync with RPM-GPG-KEY-geforcenow-presence")
+	}
+
+	keyring, err := openpgp.ReadArmoredKeyRing(bytes.NewReader(embeddedSigningKey))
+	if err != nil {
+		t.Fatalf("parse embedded release signing key: %v", err)
+	}
+	if len(keyring) != 1 || keyring[0].PrimaryKey == nil {
+		t.Fatalf("expected 1 primary signing key, got %d", len(keyring))
+	}
+	gotFpr := strings.ToUpper(hex.EncodeToString(keyring[0].PrimaryKey.Fingerprint))
+	if gotFpr != expectedSigningKeyFingerprint {
+		t.Fatalf("embedded key fingerprint = %s, want %s", gotFpr, expectedSigningKeyFingerprint)
+	}
+}
+
+func TestVerifyDetachedPGPSignature(t *testing.T) {
+	entity, err := openpgp.NewEntity("Test Release Signer", "", "test@example.com", nil)
+	if err != nil {
+		t.Fatalf("create test PGP entity: %v", err)
+	}
+	otherEntity, err := openpgp.NewEntity("Untrusted Signer", "", "other@example.com", nil)
+	if err != nil {
+		t.Fatalf("create untrusted PGP entity: %v", err)
+	}
+
+	armorPub := func(e *openpgp.Entity) []byte {
+		var buf bytes.Buffer
+		w, err := armor.Encode(&buf, openpgp.PublicKeyType, nil)
+		if err != nil {
+			t.Fatalf("armor public key: %v", err)
+		}
+		if err := e.Serialize(w); err != nil {
+			t.Fatalf("serialize public key: %v", err)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatalf("close armor writer: %v", err)
+		}
+		return buf.Bytes()
+	}
+
+	pubKey := armorPub(entity)
+	otherPubKey := armorPub(otherEntity)
+
+	message := []byte("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  geforcenow-presence.tar.gz\n")
+	var sigBuf bytes.Buffer
+	if err := openpgp.ArmoredDetachSign(&sigBuf, []*openpgp.Entity{entity}, bytes.NewReader(message), nil); err != nil {
+		t.Fatalf("sign message: %v", err)
+	}
+
+	if err := VerifyDetachedPGPSignature(message, sigBuf.Bytes(), pubKey); err != nil {
+		t.Fatalf("VerifyDetachedPGPSignature valid signature failed: %v", err)
+	}
+
+	tampered := append([]byte(nil), message...)
+	tampered[0] = 'f'
+	if err := VerifyDetachedPGPSignature(tampered, sigBuf.Bytes(), pubKey); err == nil {
+		t.Fatal("expected VerifyDetachedPGPSignature to reject tampered message")
+	}
+
+	if err := VerifyDetachedPGPSignature(message, sigBuf.Bytes(), otherPubKey); err == nil {
+		t.Fatal("expected VerifyDetachedPGPSignature to reject signature from untrusted key")
+	}
+
+	if err := VerifyDetachedPGPSignature(message, []byte("not-a-signature"), pubKey); err == nil {
+		t.Fatal("expected VerifyDetachedPGPSignature to reject malformed signature")
+	}
+}
+
+func TestValidateAssetMatchesReleaseTag(t *testing.T) {
+	valid := []struct {
+		asset  string
+		tag    string
+		method InstallMethod
+	}{
+		{"geforcenow-presence-linux-amd64-v1.2.0.tar.gz", "v1.2.0", InstallLocal},
+		{"geforcenow-presence_1.2.0_amd64.deb", "v1.2.0", InstallDEB},
+		{"geforcenow-presence-1.2.0-1.x86_64.rpm", "v1.2.0", InstallRPM},
+		{"geforcenow-presence_1.2.0.beta_amd64.deb", "v1.2.0-beta", InstallDEB},
+		{"geforcenow-presence-1.2.0.beta-1.x86_64.rpm", "v1.2.0-beta", InstallRPM},
+	}
+	for _, tt := range valid {
+		if err := validateAssetMatchesReleaseTag(tt.asset, tt.tag, tt.method); err != nil {
+			t.Errorf("validateAssetMatchesReleaseTag(%q, %q, %s) failed: %v", tt.asset, tt.tag, tt.method, err)
+		}
+	}
+
+	// Reject signed older artifact replayed under a spoofed newer tag (downgrade attack)
+	invalid := []struct {
+		asset  string
+		tag    string
+		method InstallMethod
+	}{
+		{"geforcenow-presence-linux-amd64-v1.1.0.tar.gz", "v9.9.9", InstallLocal},
+		{"geforcenow-presence_1.1.0_amd64.deb", "v9.9.9", InstallDEB},
+		{"geforcenow-presence-1.1.0-1.x86_64.rpm", "v9.9.9", InstallRPM},
+		{"geforcenow-presence-linux-amd64-v1.2.0.tar.gz", "", InstallLocal},
+	}
+	for _, tt := range invalid {
+		if err := validateAssetMatchesReleaseTag(tt.asset, tt.tag, tt.method); err == nil {
+			t.Errorf("validateAssetMatchesReleaseTag(%q, %q, %s) succeeded, want error", tt.asset, tt.tag, tt.method)
+		}
+	}
+}
+
+func TestValidateReleaseDownloadURL(t *testing.T) {
+	valid := "https://github.com/joshmckinney/geforcenow-presence/releases/download/v1.1.0/SHA256SUMS"
+	if err := validateReleaseDownloadURL(valid, "v1.1.0"); err != nil {
+		t.Fatalf("validateReleaseDownloadURL(%q) failed: %v", valid, err)
+	}
+
+	invalid := []struct {
+		raw string
+		tag string
+	}{
+		{"http://github.com/joshmckinney/geforcenow-presence/releases/download/v1.1.0/SHA256SUMS", "v1.1.0"},
+		{"https://evil.example.com/joshmckinney/geforcenow-presence/releases/download/v1.1.0/SHA256SUMS", "v1.1.0"},
+		{"https://github.com/other/repo/releases/download/v1.1.0/SHA256SUMS", "v1.1.0"},
+		{"https://github.com/joshmckinney/geforcenow-presence/releases/download/v1.1.0/../../evil", "v1.1.0"},
+		{"https://user:pass@github.com/joshmckinney/geforcenow-presence/releases/download/v1.1.0/SHA256SUMS", "v1.1.0"},
+		{"https://github.com/joshmckinney/geforcenow-presence/releases/download/v1.0.0/SHA256SUMS", "v1.1.0"},
+	}
+	for _, tt := range invalid {
+		if err := validateReleaseDownloadURL(tt.raw, tt.tag); err == nil {
+			t.Errorf("validateReleaseDownloadURL(%q, %q) succeeded, want error", tt.raw, tt.tag)
+		}
+	}
+}
+
+func TestValidateRedirectURL(t *testing.T) {
+	allowed := []string{
+		"https://objects.githubusercontent.com/github-production-release-asset-2e65be/asset",
+		"https://release-assets.githubusercontent.com/github-production-release-asset/asset",
+		"https://github.com/joshmckinney/geforcenow-presence/releases/download/v1.1.0/asset",
+		"https://objects.githubusercontent.com:443/asset",
+	}
+	for _, raw := range allowed {
+		u, _ := url.Parse(raw)
+		if err := validateRedirectURL(&http.Request{URL: u}, nil); err != nil {
+			t.Errorf("validateRedirectURL(%q) failed: %v", raw, err)
+		}
+	}
+
+	rejected := []string{
+		"http://objects.githubusercontent.com/asset",
+		"https://evil.example.com/asset",
+		"https://githubusercontent.com.evil.com/asset",
+		"https://objects.githubusercontent.com:8443/asset",
+	}
+	for _, raw := range rejected {
+		u, _ := url.Parse(raw)
+		if err := validateRedirectURL(&http.Request{URL: u}, nil); err == nil {
+			t.Errorf("validateRedirectURL(%q) succeeded, want error", raw)
+		}
 	}
 }
 

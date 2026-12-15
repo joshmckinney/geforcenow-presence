@@ -29,7 +29,7 @@ func FetchSteamMetadata(gameName string) (imageURL string, storeURL string, err 
 	if err != nil {
 		return "", "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var result SteamSearchResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil || result.Total == 0 {

@@ -16,6 +16,8 @@ go test -v -race ./...
 make build
 ```
 
+`make build` compiles with PIE (`-buildmode=pie`), stripped build paths (`-trimpath`), Full RELRO (`-Wl,-z,relro,-z,now`), and hardened cgo flags (`-O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong`).
+
 ---
 
 ## Packaging & Release Artifacts
@@ -53,7 +55,7 @@ The embedded version is logged on startup and shown in the system tray menu.
 ## CI/CD Workflows
 
 GitHub Actions workflows under `.github/workflows/`:
-- **`ci.yml`, `lint.yml`, `test.yml`, `build.yml`**: Run `go vet`, `golangci-lint`, `go test`, and `make build` on pushes to `main` and pull requests.
+- **`ci.yml`, `lint.yml`, `test.yml`, `build.yml`, `security.yml`**: Run `gofmt -s`, `go vet`, pinned `golangci-lint`, `go test -race`, `make build`, `govulncheck`, `shellcheck`, and Go CodeQL analysis on pushes to `main` and pull requests (with least-privilege `permissions:` and SHA-pinned GitHub Actions).
 - **`release.yml`**: Triggered on `v*` tags in the protected `release` GitHub Environment; runs `make dist` with GPG signing, signs `SHA256SUMS` (`SHA256SUMS.asc`), verifies checksums and strict Fedora RPM signatures (`%_pkgverify_level all`), attaches SLSA build provenance attestations (`actions/attest`), publishes `.tar.gz`, `.deb`, `.rpm`, `SHA256SUMS`, `SHA256SUMS.asc`, and `RPM-GPG-KEY-geforcenow-presence` to a GitHub Release, and (for stable tags without `-`) publishes signed RPM (`createrepo_c`) and APT (`InRelease`) repositories to **GitHub Pages** (`scripts/build-pkg-repos.sh`).
   - *One-time GitHub setup for automatic RPM/APT repo publishing:* In GitHub → **Settings → Pages**, set **Source** to **GitHub Actions**.
 
@@ -87,8 +89,10 @@ Use a dedicated RSA-4096 signing key separate from personal GPG keys (note: `nfp
 # 1. Generate a dedicated RSA-4096 signing key (3-year renewable expiry)
 gpg --full-generate-key
 
-# 2. Export the PUBLIC key to commit to the repo root (safe to publish)
+# 2. Export the PUBLIC key to commit to the repo root and embedded updater copy (safe to publish)
 gpg --armor --export <KEY_FINGERPRINT> > RPM-GPG-KEY-geforcenow-presence
+cp RPM-GPG-KEY-geforcenow-presence internal/updater/release-signing-key.asc
+# Update expectedSigningKeyFingerprint in internal/updater/apply.go to match <KEY_FINGERPRINT>
 
 # 3. Upload the passphrase-encrypted private key to the 'release' GitHub Environment (NEVER commit!)
 gpg --armor --export-secret-keys <KEY_FINGERPRINT> | gh secret set GPG_PRIVATE_KEY --env release
@@ -117,7 +121,7 @@ rm -rf "$rpmdb"
 
 Before the key expires (every 3 years):
 1. Extend the expiration date with `gpg --edit-key <KEY_FINGERPRINT>` (`expire` → `3y` → `save`) — this keeps the same fingerprint so existing users do not need to trust a new key.
-2. Re-export `RPM-GPG-KEY-geforcenow-presence` to the repository and update `GPG_PRIVATE_KEY` in the `release` GitHub Environment.
+2. Re-export `RPM-GPG-KEY-geforcenow-presence` to the repository, copy it to `internal/updater/release-signing-key.asc` (enforced by `TestEmbeddedPublicKeyMatchesRepoRoot`), and update `GPG_PRIVATE_KEY` in the `release` GitHub Environment. If rotating to a *new* key with a different fingerprint, also update `expectedSigningKeyFingerprint` in `internal/updater/apply.go` and the documented fingerprint in `README.md`, `SECURITY.md`, and this file.
 
 ---
 

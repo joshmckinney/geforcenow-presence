@@ -13,12 +13,12 @@ func SendNotification(title, body string) {
 		return
 	}
 	if _, err := exec.LookPath("notify-send"); err == nil {
-		if exec.Command("notify-send", title, body).Run() == nil {
+		if exec.Command("notify-send", "--", title, body).Run() == nil {
 			return
 		}
 	}
 	if _, err := exec.LookPath("zenity"); err == nil {
-		_ = exec.Command("zenity", "--info", "--title", title, "--text", body, "--no-wrap").Run()
+		_ = exec.Command("zenity", "--info", "--title", title, "--text", body, "--no-wrap", "--no-markup").Run()
 	}
 }
 
@@ -27,7 +27,7 @@ func sendDBusNotification(title, body string) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	obj := conn.Object("org.freedesktop.Notifications", "/org/freedesktop/Notifications")
 	call := obj.Call(

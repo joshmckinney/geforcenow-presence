@@ -258,7 +258,7 @@ var browserTitleSuffixes = []string{
 	" — brave",
 	" - microsoft edge",
 	" — microsoft edge",
-	" - microsoft​ edge",
+	" - microsoft\u200b edge",
 	" — mozilla firefox",
 	" - mozilla firefox",
 	" — firefox",

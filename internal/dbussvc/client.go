@@ -21,7 +21,7 @@ func CallGetStatus() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	var raw string
 	if err := obj.Call(interfaceID+".GetStatus", 0).Store(&raw); err != nil {
@@ -40,7 +40,7 @@ func CallForceGame(gameName string) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	return obj.Call(interfaceID+".ForceGame", 0, gameName).Err
 }
 
@@ -50,7 +50,7 @@ func CallClearOverride() error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	return obj.Call(interfaceID+".ClearOverride", 0).Err
 }
 
@@ -60,7 +60,7 @@ func CallSetPaused(paused bool) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	return obj.Call(interfaceID+".SetPaused", 0, paused).Err
 }
 
@@ -70,7 +70,7 @@ func CallTogglePause() (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	var paused bool
 	if err := obj.Call(interfaceID+".TogglePause", 0).Store(&paused); err != nil {
