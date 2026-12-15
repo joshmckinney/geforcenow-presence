@@ -15,10 +15,13 @@ STATEDIR    = $(HOME)/.local/state/geforcenow-presence
 .PHONY: all build clean test install uninstall enable disable restart status release dist docker-release deb rpm package
 
 # ─── Build ───────────────────────────────────────────────────────────
+CGO_CFLAGS  ?= -O2 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -w -Wno-deprecated-declarations
+CGO_LDFLAGS ?= -Wl,-z,relro,-z,now
+
 all: build
 
 build:
-	CGO_CFLAGS="-w -Wno-deprecated-declarations" go build -ldflags="-s -w -X main.version=$(VERSION)" -o $(BINARY) .
+	CGO_CFLAGS="$(CGO_CFLAGS)" CGO_LDFLAGS="$(CGO_LDFLAGS)" go build -buildmode=pie -trimpath $(LDFLAGS) -o $(BINARY) .
 
 clean:
 	rm -f $(BINARY)

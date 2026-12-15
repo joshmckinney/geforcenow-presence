@@ -14,6 +14,7 @@ config/config_path.txt
 
 # Build and Release
 release/
+pages/
 build/nfpm
 build/nfpm-*
 build/package/geforcenow-presence
@@ -32,3 +33,4 @@ build/package/geforcenow-presence.service.tmp
 *.sec
 .gnupg/
 !RPM-GPG-KEY-geforcenow-presence
+!internal/updater/release-signing-key.asc

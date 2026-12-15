@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 )
 
@@ -28,7 +29,7 @@ func startMockIPCServer(t *testing.T, socketPath string, onHandshake func(map[st
 				return
 			}
 			go func(c net.Conn) {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				for {
 					hdr := make([]byte, 8)
 					if _, err := io.ReadFull(c, hdr); err != nil {
@@ -116,9 +117,12 @@ func TestRPCConnectStaleFallbackAndActivity(t *testing.T) {
 	}
 	livePath := filepath.Join(vesktopDir, "discord-ipc-0")
 
+	var hsMu sync.Mutex
 	var handshakeVersion float64
 	var handshakeClientID string
 	stop := startMockIPCServer(t, livePath, func(msg map[string]interface{}) {
+		hsMu.Lock()
+		defer hsMu.Unlock()
 		if v, ok := msg["v"].(float64); ok {
 			handshakeVersion = v
 		}
@@ -138,11 +142,15 @@ func TestRPCConnectStaleFallbackAndActivity(t *testing.T) {
 	}
 	defer rpc.Close()
 
-	if handshakeVersion != 1 {
-		t.Errorf("expected numeric handshake v=1, got %v", handshakeVersion)
+	hsMu.Lock()
+	gotVersion := handshakeVersion
+	gotClientID := handshakeClientID
+	hsMu.Unlock()
+	if gotVersion != 1 {
+		t.Errorf("expected numeric handshake v=1, got %v", gotVersion)
 	}
-	if handshakeClientID != "123456789" {
-		t.Errorf("expected client_id=123456789, got %q", handshakeClientID)
+	if gotClientID != "123456789" {
+		t.Errorf("expected client_id=123456789, got %q", gotClientID)
 	}
 
 	err := rpc.SetActivity(os.Getpid(), &Activity{

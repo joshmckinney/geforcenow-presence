@@ -228,7 +228,7 @@ func (d *Detector) watchGNOME(stop <-chan struct{}, events chan<- struct{}) {
 	if err != nil {
 		return
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	if err := conn.AddMatchSignal(
 		dbus.WithMatchObjectPath("/com/geforcenow/WindowTitles"),

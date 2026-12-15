@@ -1,6 +1,11 @@
 package detector
 
-import "testing"
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestParseNiriWindowsJSON(t *testing.T) {
 	realSessionPayload := []byte(`[
@@ -216,5 +221,23 @@ func TestDecodeSwayTreeJSON(t *testing.T) {
 	title, found := selectGFNWindow(windows, true)
 	if !found || cleanTitle(title) != "Control" {
 		t.Fatalf("Sway selectGFNWindow = (%q, %v), want Control", title, found)
+	}
+}
+
+func TestExtensionFilesInSync(t *testing.T) {
+	files := []string{"extension.js", "metadata.json"}
+	for _, name := range files {
+		embedded, err := extensionFiles.ReadFile(name)
+		if err != nil {
+			t.Fatalf("read embedded %s: %v", name, err)
+		}
+		repoPath := filepath.Join("..", "..", "gnome-extension", name)
+		repoBytes, err := os.ReadFile(repoPath)
+		if err != nil {
+			t.Fatalf("read %s: %v", repoPath, err)
+		}
+		if !bytes.Equal(embedded, repoBytes) {
+			t.Errorf("internal/detector/%s is out of sync with gnome-extension/%s", name, name)
+		}
 	}
 }

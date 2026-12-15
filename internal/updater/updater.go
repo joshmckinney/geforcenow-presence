@@ -3,6 +3,7 @@ package updater
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -28,7 +29,24 @@ type ReleaseInfo struct {
 
 // FetchLatestRelease queries GitHub for the latest non-prerelease release metadata.
 func FetchLatestRelease() (*ReleaseInfo, error) {
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := &http.Client{
+		Timeout: 15 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("stopped after %d redirects", len(via))
+			}
+			if req.URL.Scheme != "https" || req.URL.User != nil {
+				return fmt.Errorf("refusing unsafe redirect URL")
+			}
+			if port := req.URL.Port(); port != "" && port != "443" {
+				return fmt.Errorf("refusing redirect to non-standard port: %q", port)
+			}
+			if !strings.EqualFold(req.URL.Hostname(), "api.github.com") {
+				return fmt.Errorf("refusing redirect to untrusted API host: %q", req.URL.Hostname())
+			}
+			return nil
+		},
+	}
 	req, err := http.NewRequest("GET", latestReleaseURL, nil)
 	if err != nil {
 		return nil, err
@@ -39,14 +57,14 @@ func FetchLatestRelease() (*ReleaseInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
 	}
 
 	var release ReleaseInfo
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxMetadataBytes)).Decode(&release); err != nil {
 		return nil, err
 	}
 	return &release, nil

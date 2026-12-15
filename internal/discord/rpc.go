@@ -103,7 +103,7 @@ func (r *RPC) connectToSocket(socketPath string) error {
 		"client_id": r.clientID,
 	}
 	if err := r.send(opHandshake, handshake); err != nil {
-		r.conn.Close()
+		_ = r.conn.Close()
 		r.conn = nil
 		return fmt.Errorf("handshake send on %s: %w", socketPath, err)
 	}
@@ -113,7 +113,7 @@ func (r *RPC) connectToSocket(socketPath string) error {
 	_, _, err = r.recv()
 	_ = r.conn.SetReadDeadline(time.Time{})
 	if err != nil {
-		r.conn.Close()
+		_ = r.conn.Close()
 		r.conn = nil
 		return fmt.Errorf("handshake response on %s: %w", socketPath, err)
 	}
@@ -201,7 +201,7 @@ func (r *RPC) Close() {
 	defer r.mu.Unlock()
 
 	if r.conn != nil {
-		r.conn.Close()
+		_ = r.conn.Close()
 		r.conn = nil
 		log.Println("🔴 Discord RPC connection closed")
 	}

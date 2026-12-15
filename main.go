@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -56,7 +57,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to open log file: %v", err)
 	}
-	defer logFile.Close()
+	defer func() { _ = logFile.Close() }()
 
 	log.SetOutput(os.Stdout)
 	log.SetFlags(log.Ldate | log.Ltime)
@@ -450,23 +451,36 @@ func rotateLogs(logPath string) {
 }
 
 func acquireLock(lockFile string) bool {
-	data, err := os.ReadFile(lockFile)
-	if err == nil {
-		pid, err := strconv.Atoi(string(data))
-		if err == nil {
-			if proc, err := os.FindProcess(pid); err == nil {
-				if err := proc.Signal(syscall.Signal(0)); err == nil {
-					return false
+	if info, err := os.Lstat(lockFile); err == nil {
+		if !info.Mode().IsRegular() {
+			return false
+		}
+		if data, err := os.ReadFile(lockFile); err == nil {
+			if pid, err := strconv.Atoi(strings.TrimSpace(string(data))); err == nil && pid > 0 {
+				if proc, err := os.FindProcess(pid); err == nil {
+					if err := proc.Signal(syscall.Signal(0)); err == nil {
+						return false
+					}
 				}
 			}
 		}
-		os.Remove(lockFile)
+		_ = os.Remove(lockFile)
 	}
-	return os.WriteFile(lockFile, []byte(fmt.Sprintf("%d", os.Getpid())), 0644) == nil
+	f, err := os.OpenFile(lockFile, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return false
+	}
+	_, writeErr := fmt.Fprintf(f, "%d", os.Getpid())
+	closeErr := f.Close()
+	if writeErr != nil || closeErr != nil {
+		_ = os.Remove(lockFile)
+		return false
+	}
+	return true
 }
 
 func releaseLock(lockFile string) {
-	os.Remove(lockFile)
+	_ = os.Remove(lockFile)
 }
 
 type writeCloser struct {

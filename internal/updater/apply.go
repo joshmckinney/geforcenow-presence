@@ -3,18 +3,36 @@ package updater
 import (
 	"archive/tar"
 	"bufio"
+	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	openpgp "github.com/ProtonMail/go-crypto/openpgp/v2"
 )
+
+const (
+	expectedSigningKeyFingerprint = "482AF8887FA3F114D9FE0AC6EF9C38EC2BB638CF"
+	releaseDownloadPathPrefix     = "/joshmckinney/geforcenow-presence/releases/download/"
+
+	maxMetadataBytes int64 = 1 << 20   // 1 MiB for release API JSON, SHA256SUMS, SHA256SUMS.asc
+	maxAssetBytes    int64 = 256 << 20 // 256 MiB for .tar.gz / .rpm / .deb download
+	maxBinaryBytes   int64 = 128 << 20 // 128 MiB for extracted binary
+	maxLangFileBytes int64 = 1 << 20   // 1 MiB per extracted locale JSON
+)
+
+//go:embed release-signing-key.asc
+var embeddedSigningKey []byte
 
 // InstallMethod indicates how the running binary was installed.
 type InstallMethod string
@@ -79,6 +97,16 @@ func SelectAsset(assets []ReleaseAsset, method InstallMethod) (target *ReleaseAs
 	return target, checksums
 }
 
+// SelectChecksumsSignature picks the detached PGP signature asset for SHA256SUMS.
+func SelectChecksumsSignature(assets []ReleaseAsset) *ReleaseAsset {
+	for i := range assets {
+		if assets[i].Name == "SHA256SUMS.asc" {
+			return &assets[i]
+		}
+	}
+	return nil
+}
+
 // ParseSHA256Sums parses standard `sha256sum` output ("<hash>  <filename>").
 func ParseSHA256Sums(content string) map[string]string {
 	sums := make(map[string]string)
@@ -93,6 +121,71 @@ func ParseSHA256Sums(content string) map[string]string {
 	return sums
 }
 
+// VerifyDetachedPGPSignature verifies an ASCII-armored detached OpenPGP signature
+// over message using armoredPubKey with openpgp/v2 strict hash algorithm checks.
+func VerifyDetachedPGPSignature(message, armoredSig, armoredPubKey []byte) error {
+	_, err := verifyDetachedPGPSignature(message, armoredSig, armoredPubKey)
+	return err
+}
+
+func verifyDetachedPGPSignature(message, armoredSig, armoredPubKey []byte) (*openpgp.Entity, error) {
+	keyring, err := openpgp.ReadArmoredKeyRing(bytes.NewReader(armoredPubKey))
+	if err != nil {
+		return nil, fmt.Errorf("read PGP public key: %w", err)
+	}
+	if len(keyring) == 0 {
+		return nil, fmt.Errorf("PGP keyring is empty")
+	}
+
+	_, signer, err := openpgp.VerifyArmoredDetachedSignature(
+		keyring,
+		bytes.NewReader(message),
+		bytes.NewReader(armoredSig),
+		nil,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("invalid PGP signature: %w", err)
+	}
+	if signer == nil || signer.PrimaryKey == nil {
+		return nil, fmt.Errorf("PGP signature missing signer key")
+	}
+	return signer, nil
+}
+
+// VerifyReleaseChecksumsSignature verifies SHA256SUMS against SHA256SUMS.asc
+// using the pinned official release signing key embedded in the binary.
+func VerifyReleaseChecksumsSignature(sumsContent, armoredSig []byte) error {
+	keyring, err := openpgp.ReadArmoredKeyRing(bytes.NewReader(embeddedSigningKey))
+	if err != nil {
+		return fmt.Errorf("load embedded release signing key: %w", err)
+	}
+	if len(keyring) != 1 || keyring[0].PrimaryKey == nil {
+		return fmt.Errorf("embedded release signing keyring must contain exactly 1 primary key, got %d", len(keyring))
+	}
+	gotKeyFpr := strings.ToUpper(hex.EncodeToString(keyring[0].PrimaryKey.Fingerprint))
+	if gotKeyFpr != expectedSigningKeyFingerprint {
+		return fmt.Errorf("embedded release signing key fingerprint mismatch: got %s, want %s", gotKeyFpr, expectedSigningKeyFingerprint)
+	}
+
+	_, signer, err := openpgp.VerifyArmoredDetachedSignature(
+		keyring,
+		bytes.NewReader(sumsContent),
+		bytes.NewReader(armoredSig),
+		nil,
+	)
+	if err != nil {
+		return fmt.Errorf("invalid PGP signature: %w", err)
+	}
+	if signer == nil || signer.PrimaryKey == nil {
+		return fmt.Errorf("PGP signature missing signer key")
+	}
+	gotSignerFpr := strings.ToUpper(hex.EncodeToString(signer.PrimaryKey.Fingerprint))
+	if gotSignerFpr != expectedSigningKeyFingerprint {
+		return fmt.Errorf("PGP signer fingerprint mismatch: got %s, want %s", gotSignerFpr, expectedSigningKeyFingerprint)
+	}
+	return nil
+}
+
 // VerifyFileSHA256 verifies a downloaded file's SHA-256 digest against expectedHex.
 func VerifyFileSHA256(filePath, expectedHex string) error {
 	expected := strings.ToLower(strings.TrimSpace(expectedHex))
@@ -104,7 +197,7 @@ func VerifyFileSHA256(filePath, expectedHex string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
@@ -117,8 +210,92 @@ func VerifyFileSHA256(filePath, expectedHex string) error {
 	return nil
 }
 
-// ApplyUpdate downloads, verifies via SHA-256, and applies the latest release appropriate
-// for the current installation method (atomic binary swap for local installs, pkexec/package manager for RPM/DEB).
+// validateAssetMatchesReleaseTag binds the signed artifact filename in SHA256SUMS
+// to the expected release tag so an attacker cannot replay an older signed release
+// under a newly spoofed GitHub release tag (downgrade attack).
+func validateAssetMatchesReleaseTag(assetName, tagName string, method InstallMethod) error {
+	base := filepath.Base(assetName)
+	ver := strings.TrimPrefix(strings.TrimSpace(tagName), "v")
+	if ver == "" {
+		return fmt.Errorf("empty release tag")
+	}
+	// nfpm normalizes prerelease hyphens to '~' (and Makefile normalizes '~' to '.' for GitHub Releases).
+	normVer := strings.ReplaceAll(ver, "-", ".")
+	rpmVer := strings.ReplaceAll(ver, "-", "_")
+
+	var matches bool
+	switch method {
+	case InstallLocal:
+		matches = base == fmt.Sprintf("geforcenow-presence-linux-amd64-%s.tar.gz", tagName) ||
+			base == fmt.Sprintf("geforcenow-presence-linux-amd64-v%s.tar.gz", ver)
+	case InstallDEB:
+		matches = strings.HasPrefix(base, fmt.Sprintf("geforcenow-presence_%s_", ver)) ||
+			strings.HasPrefix(base, fmt.Sprintf("geforcenow-presence_%s_", normVer))
+		matches = matches && strings.HasSuffix(base, ".deb")
+	case InstallRPM:
+		matches = strings.HasPrefix(base, fmt.Sprintf("geforcenow-presence-%s-", ver)) ||
+			strings.HasPrefix(base, fmt.Sprintf("geforcenow-presence-%s-", normVer)) ||
+			strings.HasPrefix(base, fmt.Sprintf("geforcenow-presence-%s-", rpmVer))
+		matches = matches && strings.HasSuffix(base, ".rpm")
+	default:
+		return fmt.Errorf("unsupported install method: %s", method)
+	}
+	if !matches {
+		return fmt.Errorf("release asset %q does not match expected version %q", base, tagName)
+	}
+	return nil
+}
+
+// validateReleaseDownloadURL enforces HTTPS downloads strictly from this repository's
+// expected release tag on GitHub Releases.
+func validateReleaseDownloadURL(rawURL, expectedTag string) error {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return fmt.Errorf("invalid download URL: %w", err)
+	}
+	if u.Scheme != "https" {
+		return fmt.Errorf("refusing non-HTTPS download URL: %q", rawURL)
+	}
+	if u.User != nil {
+		return fmt.Errorf("refusing download URL with embedded credentials")
+	}
+	if !strings.EqualFold(u.Host, "github.com") {
+		return fmt.Errorf("refusing untrusted download host: %q", u.Host)
+	}
+	tag := strings.TrimSpace(expectedTag)
+	if tag == "" || strings.ContainsAny(tag, "/\\") || strings.Contains(tag, "..") {
+		return fmt.Errorf("invalid expected release tag: %q", expectedTag)
+	}
+	wantPrefix := releaseDownloadPathPrefix + tag + "/"
+	if !strings.HasPrefix(u.Path, wantPrefix) || strings.Contains(u.Path, "..") {
+		return fmt.Errorf("refusing unexpected release download path: %q", u.Path)
+	}
+	return nil
+}
+
+func validateRedirectURL(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return fmt.Errorf("stopped after %d redirects", len(via))
+	}
+	if req.URL.Scheme != "https" {
+		return fmt.Errorf("refusing redirect to non-HTTPS URL: %q", req.URL.String())
+	}
+	if req.URL.User != nil {
+		return fmt.Errorf("refusing redirect with embedded credentials")
+	}
+	if port := req.URL.Port(); port != "" && port != "443" {
+		return fmt.Errorf("refusing redirect to non-standard port: %q", port)
+	}
+	host := strings.ToLower(req.URL.Hostname())
+	if host != "github.com" && (!strings.HasSuffix(host, ".githubusercontent.com") || host == ".githubusercontent.com") {
+		return fmt.Errorf("refusing redirect to untrusted host: %q", req.URL.Hostname())
+	}
+	return nil
+}
+
+// ApplyUpdate downloads, verifies via PGP signature + SHA-256, and applies the latest release
+// appropriate for the current installation method (atomic binary swap for local installs,
+// sudo/pkexec package manager for RPM/DEB).
 func ApplyUpdate(currentVersion string, interactive bool) (*UpdateResult, error) {
 	release, err := FetchLatestRelease()
 	if err != nil {
@@ -146,32 +323,54 @@ func ApplyUpdate(currentVersion string, interactive bool) (*UpdateResult, error)
 		return nil, fmt.Errorf("no %s release asset found for %s", method, release.TagName)
 	}
 	if checksumsAsset == nil {
-		return nil, fmt.Errorf("SHA256SUMS missing from release %s; refusing unverified update", release.TagName)
+		return nil, fmt.Errorf("missing SHA256SUMS from release %s; refusing unverified update", release.TagName)
+	}
+	sigAsset := SelectChecksumsSignature(release.Assets)
+	if sigAsset == nil {
+		return nil, fmt.Errorf("missing SHA256SUMS.asc signature from release %s; refusing unverified update", release.TagName)
+	}
+
+	assetName := filepath.Base(asset.Name)
+	if err := validateAssetMatchesReleaseTag(assetName, release.TagName, method); err != nil {
+		return nil, err
 	}
 
 	tmpDir, err := os.MkdirTemp("", "gfn-presence-update-*")
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	sumsPath := filepath.Join(tmpDir, "SHA256SUMS")
-	if err := downloadFile(checksumsAsset.BrowserDownloadURL, sumsPath); err != nil {
+	if err := downloadFile(checksumsAsset.BrowserDownloadURL, release.TagName, sumsPath, maxMetadataBytes); err != nil {
 		return nil, fmt.Errorf("download SHA256SUMS: %w", err)
 	}
+	sigPath := filepath.Join(tmpDir, "SHA256SUMS.asc")
+	if err := downloadFile(sigAsset.BrowserDownloadURL, release.TagName, sigPath, maxMetadataBytes); err != nil {
+		return nil, fmt.Errorf("download SHA256SUMS.asc: %w", err)
+	}
+
 	sumsBytes, err := os.ReadFile(sumsPath)
 	if err != nil {
 		return nil, err
 	}
-	sums := ParseSHA256Sums(string(sumsBytes))
-	expectedHash, ok := sums[asset.Name]
-	if !ok {
-		return nil, fmt.Errorf("checksum for %s not found in SHA256SUMS", asset.Name)
+	sigBytes, err := os.ReadFile(sigPath)
+	if err != nil {
+		return nil, err
+	}
+	if err := VerifyReleaseChecksumsSignature(sumsBytes, sigBytes); err != nil {
+		return nil, fmt.Errorf("verify SHA256SUMS.asc signature: %w", err)
 	}
 
-	assetPath := filepath.Join(tmpDir, asset.Name)
-	if err := downloadFile(asset.BrowserDownloadURL, assetPath); err != nil {
-		return nil, fmt.Errorf("download %s: %w", asset.Name, err)
+	sums := ParseSHA256Sums(string(sumsBytes))
+	expectedHash, ok := sums[assetName]
+	if !ok {
+		return nil, fmt.Errorf("checksum for %s not found in SHA256SUMS", assetName)
+	}
+
+	assetPath := filepath.Join(tmpDir, assetName)
+	if err := downloadFile(asset.BrowserDownloadURL, release.TagName, assetPath, maxAssetBytes); err != nil {
+		return nil, fmt.Errorf("download %s: %w", assetName, err)
 	}
 	if err := VerifyFileSHA256(assetPath, expectedHash); err != nil {
 		return nil, err
@@ -215,8 +414,15 @@ func ApplyUpdate(currentVersion string, interactive bool) (*UpdateResult, error)
 	return nil, fmt.Errorf("unsupported install method: %s", method)
 }
 
-func downloadFile(urlStr, dstPath string) error {
-	client := &http.Client{Timeout: 2 * time.Minute}
+func downloadFile(urlStr, expectedTag, dstPath string, maxBytes int64) error {
+	if err := validateReleaseDownloadURL(urlStr, expectedTag); err != nil {
+		return err
+	}
+
+	client := &http.Client{
+		Timeout:       2 * time.Minute,
+		CheckRedirect: validateRedirectURL,
+	}
 	req, err := http.NewRequest("GET", urlStr, nil)
 	if err != nil {
 		return err
@@ -227,36 +433,49 @@ func downloadFile(urlStr, dstPath string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("HTTP %d downloading %s", resp.StatusCode, urlStr)
 	}
 
-	out, err := os.Create(dstPath)
+	out, err := os.OpenFile(dstPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
 	}
-	_, copyErr := io.Copy(out, resp.Body)
+	n, copyErr := io.Copy(out, io.LimitReader(resp.Body, maxBytes+1))
 	closeErr := out.Close()
 	if copyErr != nil {
+		_ = os.Remove(dstPath)
 		return copyErr
 	}
-	return closeErr
+	if closeErr != nil {
+		_ = os.Remove(dstPath)
+		return closeErr
+	}
+	if n > maxBytes {
+		_ = os.Remove(dstPath)
+		return fmt.Errorf("download %s exceeded maximum allowed size (%d bytes)", filepath.Base(dstPath), maxBytes)
+	}
+	return nil
 }
 
 func extractAndReplaceLocal(tarGzPath, exePath string) error {
+	if resolved, err := filepath.EvalSymlinks(exePath); err == nil && resolved != "" {
+		exePath = resolved
+	}
+
 	f, err := os.Open(tarGzPath)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	gzr, err := gzip.NewReader(f)
 	if err != nil {
 		return fmt.Errorf("open gzip archive: %w", err)
 	}
-	defer gzr.Close()
+	defer func() { _ = gzr.Close() }()
 
 	tr := tar.NewReader(gzr)
 	exeDir := filepath.Dir(exePath)
@@ -291,12 +510,12 @@ func extractAndReplaceLocal(tarGzPath, exePath string) error {
 		base := filepath.Base(cleanName)
 		// Match top-level binary "<release>/geforcenow-presence"
 		if base == "geforcenow-presence" && strings.Count(cleanName, string(filepath.Separator)) <= 1 {
-			tmpBin := filepath.Join(exeDir, ".geforcenow-presence.new")
-			out, err := os.OpenFile(tmpBin, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0755)
+			out, err := os.CreateTemp(exeDir, ".geforcenow-presence.new-*")
 			if err != nil {
-				return fmt.Errorf("write staged binary: %w", err)
+				return fmt.Errorf("create staged binary: %w", err)
 			}
-			_, copyErr := io.Copy(out, tr)
+			tmpBin := out.Name()
+			n, copyErr := io.Copy(out, io.LimitReader(tr, maxBinaryBytes+1))
 			closeErr := out.Close()
 			if copyErr != nil {
 				_ = os.Remove(tmpBin)
@@ -305,6 +524,14 @@ func extractAndReplaceLocal(tarGzPath, exePath string) error {
 			if closeErr != nil {
 				_ = os.Remove(tmpBin)
 				return closeErr
+			}
+			if n > maxBinaryBytes {
+				_ = os.Remove(tmpBin)
+				return fmt.Errorf("extracted binary exceeded maximum allowed size (%d bytes)", maxBinaryBytes)
+			}
+			if err := os.Chmod(tmpBin, 0755); err != nil {
+				_ = os.Remove(tmpBin)
+				return fmt.Errorf("chmod staged binary: %w", err)
 			}
 			if err := os.Rename(tmpBin, exePath); err != nil {
 				_ = os.Remove(tmpBin)
@@ -315,10 +542,10 @@ func extractAndReplaceLocal(tarGzPath, exePath string) error {
 		}
 
 		// Refresh user locale files if ~/.local/share/geforcenow-presence/lang exists
-		if updateLangDir && strings.HasSuffix(base, ".json") && strings.Contains(cleanName, "/lang/") {
+		if updateLangDir && strings.HasSuffix(base, ".json") && strings.Contains(cleanName, "/lang/") && base == filepath.Clean(base) {
 			langDst := filepath.Join(userLangDir, base)
-			data, err := io.ReadAll(tr)
-			if err == nil {
+			data, err := io.ReadAll(io.LimitReader(tr, maxLangFileBytes+1))
+			if err == nil && int64(len(data)) <= maxLangFileBytes {
 				_ = os.WriteFile(langDst, data, 0644)
 			}
 		}

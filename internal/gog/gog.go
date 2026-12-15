@@ -28,7 +28,7 @@ func FetchGOGArt(gameName string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var result GOGSearchResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil || len(result.Products) == 0 {

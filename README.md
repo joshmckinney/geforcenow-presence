@@ -12,6 +12,7 @@
   [![Test](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/test.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/test.yml)
   [![Build](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/build.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/build.yml)
   [![Lint](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/lint.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/lint.yml)
+  [![Security](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/security.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/security.yml)
 </div>
 
 ---
@@ -21,9 +22,9 @@
 - **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
 - **Automatic & instant game detection** — Detects both the official GeForce NOW Flatpak and **Browser / PWA** sessions (Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) with event-driven instant updates on Niri, Hyprland, Sway, and GNOME Wayland, plus KDE Plasma (`kdotool` / XWayland) and X11 support.
 - **Box art, Discord app icons & clickable buttons** — Looks up cover art via Steam, GOG, and official Discord app icons (covering Epic, Riot, Battle.net, and Game Pass titles with zero API keys), caches lookups to disk, uses strict sequel-aware matching (`titlematch`) for Discord Client IDs, and optionally shows a **"View on Steam"** button.
-- **System tray & persistent config** — Pause/resume presence in one click, pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`, `Legcord`) and **GeForce NOW Client** (`Auto`, `Official Flatpak`, `Browser`, `Browser PWA`, `GeForce NOW Electron`), manage polling interval, startup delay, status icon colors, language (17 embedded locales with automatic detection), browser/PWA detection, ignored games, persistent title overrides, auto-start (systemd + XDG fallback), and SHA-256 verified in-app updates.
+- **System tray & persistent config** — Pause/resume presence in one click, pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`, `Legcord`) and **GeForce NOW Client** (`Auto`, `Official Flatpak`, `Browser`, `Browser PWA`, `GeForce NOW Electron`), manage polling interval, startup delay, status icon colors, language (17 embedded locales with automatic detection), browser/PWA detection, ignored games, persistent title overrides, auto-start (systemd + XDG fallback), and PGP + SHA-256 verified in-app updates.
 - **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
-- **CLI, Waybar & diagnostics** — Control the running daemon (`status --json`, `status --waybar`, `pause`, `resume`, `toggle`, `force`, `clear`, `update`) over session D-Bus, run `geforcenow-presence doctor` for instant troubleshooting, and receive native Freedesktop desktop notifications.
+- **CLI, Waybar & diagnostics** — Control the running daemon (`status --json`, `status --waybar`, `pause`, `resume`, `toggle`, `force`, `clear`) over session D-Bus, apply verified updates (`update`), run `geforcenow-presence doctor` for instant troubleshooting, and receive native Freedesktop desktop notifications.
 - **XDG-compliant & lightweight** — Compiled Go binary with a systemd user service and single-instance lock file.
 
 ---
@@ -95,7 +96,7 @@ gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS
 
 # 3. Verify GitHub Actions build provenance (optional, requires GitHub CLI)
-gh attestation verify ./geforcenow-presence-*.rpm --owner joshmckinney
+gh attestation verify ./geforcenow-presence-*.rpm --repo joshmckinney/geforcenow-presence
 ```
 
 ### Build from Source
@@ -155,7 +156,7 @@ geforcenow-presence resume             # resume Discord Rich Presence
 geforcenow-presence toggle             # toggle pause state
 geforcenow-presence force "Cyberpunk 2077"
 geforcenow-presence clear              # resume automatic detection
-geforcenow-presence update             # download, SHA-256 verify, and apply latest release
+geforcenow-presence update             # download, PGP + SHA-256 verify, and apply latest release
 geforcenow-presence update --check     # check if a newer release is available
 geforcenow-presence doctor             # diagnose compositor, GFN & Discord IPC
 ```
@@ -183,7 +184,7 @@ Right-click the tray icon to:
 - Customize status icon colors (Playing, Idle, Error)
 - Switch interface language
 - Open logs (`~/.local/state/geforcenow-presence/geforce_presence.log`) or the config folder
-- Check for and apply SHA-256 verified updates in-app
+- Check for and apply PGP + SHA-256 verified updates in-app
 
 ---
 
@@ -206,6 +207,7 @@ rm -rf ~/.config/geforcenow-presence ~/.local/state/geforcenow-presence
 - [Architecture & Design](docs/ARCHITECTURE.md) — Detection pipeline, metadata lookup, and Discord IPC mechanics.
 - [Building & Releasing](docs/BUILDING_AND_RELEASING.md) — Source compilation, packaging (`.tar.gz`, `.deb`, `.rpm`), and CI/CD.
 - [Contributing](docs/CONTRIBUTING.md) — Project layout and guides for adding compositors or browser support.
+- [Security Policy](SECURITY.md) — Private vulnerability reporting, threat model, and release verification.
 
 ---
 

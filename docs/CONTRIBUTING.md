@@ -9,7 +9,7 @@ geforcenow-presence/
 ├── main.go                           # Entry point, daemon loop, embedded locales, signal/lock handling
 ├── cli.go                            # CLI subcommands (status, pause/resume/toggle, force/clear, update, doctor)
 ├── Makefile                          # Build, install, uninstall, and packaging targets
-├── go.mod                            # Go module (systray, godbus/dbus)
+├── go.mod                            # Go module (systray, godbus/dbus, ProtonMail/go-crypto)
 ├── nfpm.yaml                         # DEB/RPM package definitions
 ├── build/package/                    # Systemd service, desktop entry, .repo template, package scripts
 ├── scripts/build-pkg-repos.sh        # Signed RPM (createrepo_c) and APT (InRelease) repository generator
@@ -26,7 +26,7 @@ geforcenow-presence/
 │   ├── steam/                        # Steam Store search & URL lookup
 │   ├── titlematch/                   # Strict game title matcher (Roman numeral & sequel aware)
 │   ├── ui/                           # GTK system tray, dynamic status icons, native D-Bus notifications
-│   └── updater/                      # GitHub Releases checker & SHA-256 verified in-app/CLI updater
+│   └── updater/                      # GitHub Releases checker & PGP + SHA-256 verified in-app/CLI updater
 ├── gnome-extension/                  # GNOME Shell extension source (keep in sync with internal/detector/)
 ├── config/                           # Default config templates
 └── lang/                             # Translation JSON files (17 locales)
@@ -43,13 +43,13 @@ go test -v -race ./...
 make build
 ```
 
-CI runs `go vet`, `golangci-lint`, `go test`, and `make build` on every pull request.
+CI runs `gofmt -s`, `go vet`, pinned `golangci-lint`, `go test -race`, `make build`, `govulncheck`, `shellcheck`, and CodeQL on every pull request. For security issues, please use private vulnerability reporting as described in [SECURITY.md](../SECURITY.md).
 
 ## Adding or Updating Translations
 
 All locale files live in `lang/*.json` and are embedded into the binary at build time.
 1. If you add or modify any user-facing key in `lang/en.json`, update **every** file in `lang/*.json`.
-2. To add a new language `<code >.json`:
+2. To add a new language `<code>.json`:
    - Copy `lang/en.json` to `lang/<code>.json`, set `"_language_name"` to the language's native display name, and translate all values while preserving `%s` / `%d` placeholders.
    - Add `<code>` to `knownLocales` in `internal/i18n/i18n.go`.
    - Run `go test -v ./internal/i18n/...` — `TestLocaleFilesParity` automatically verifies valid JSON, 100% key parity, matching `fmt` placeholders, and `knownLocales` sync.
