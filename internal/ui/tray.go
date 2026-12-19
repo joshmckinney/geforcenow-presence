@@ -13,35 +13,41 @@ import (
 
 	"github.com/getlantern/systray"
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
+	"github.com/joshmckinney/geforcenow-presence/internal/gamepad"
 	"github.com/joshmckinney/geforcenow-presence/internal/i18n"
 	"github.com/joshmckinney/geforcenow-presence/internal/updater"
 )
 
 // Actions represents the tray actions sent back to main.
 type Actions struct {
-	OverrideChan        chan string
-	HideCurrentGame     chan struct{}
-	FixGameTitle        chan string
-	TestPresence        chan struct{}
-	ToggleConfigGFN     chan bool
-	ToggleConfigDisc    chan bool
-	ChangeLanguage      chan string
-	SetInterval         chan int
-	SetDelay            chan int
-	OpenConfigDir       chan struct{}
-	ToggleAutoStart     chan bool
-	ToggleGameHistory   chan bool
-	ToggleShowGFNStatus chan bool
-	ToggleBrowserGFN    chan bool
-	ToggleSteamButton   chan bool
-	ToggleBetaUpdates   chan bool
-	TogglePause         chan bool
-	SetDiscordClient    chan string
-	SetGFNClient        chan string
-	UpdateClicked       chan struct{}
-	CheckUpdates        chan struct{}
-	SetColor            chan map[string]string
-	QuitChan            chan struct{}
+	OverrideChan         chan string
+	HideCurrentGame      chan struct{}
+	FixGameTitle         chan string
+	TestPresence         chan struct{}
+	ToggleConfigGFN      chan bool
+	ToggleConfigDisc     chan bool
+	ChangeLanguage       chan string
+	SetInterval          chan int
+	SetDelay             chan int
+	OpenConfigDir        chan struct{}
+	ToggleAutoStart      chan bool
+	ToggleGameHistory    chan bool
+	ToggleShowGFNStatus  chan bool
+	ToggleBrowserGFN     chan bool
+	ToggleSteamButton    chan bool
+	ToggleBetaUpdates    chan bool
+	ToggleInhibitIdle    chan bool
+	ToggleAutoPauseMedia chan bool
+	TogglePerfPower      chan bool
+	ToggleGamepadChords  chan bool
+	SetGamepadBindings   chan config.GamepadBindings
+	TogglePause          chan bool
+	SetDiscordClient     chan string
+	SetGFNClient         chan string
+	UpdateClicked        chan struct{}
+	CheckUpdates         chan struct{}
+	SetColor             chan map[string]string
+	QuitChan             chan struct{}
 }
 
 var acts Actions
@@ -58,35 +64,69 @@ var appVersion string
 var currentGameMu sync.RWMutex
 var currentGameName string
 
+type buttonOption struct {
+	id    string
+	label string
+}
+
+var modifierButtonOptions = []buttonOption{
+	{"guide", "Guide / Home"},
+	{"select", "Back / Select"},
+	{"start", "Start / Menu"},
+	{"lb", "LB / L1"},
+	{"rb", "RB / R1"},
+	{"l3", "L3"},
+	{"r3", "R3"},
+}
+
+var actionButtonOptions = []buttonOption{
+	{"lb", "LB / L1"},
+	{"rb", "RB / R1"},
+	{"select", "Back / Select"},
+	{"start", "Start / Menu"},
+	{"a", "A / Cross"},
+	{"b", "B / Circle"},
+	{"x", "X / Square"},
+	{"y", "Y / Triangle"},
+	{"l3", "L3"},
+	{"r3", "R3"},
+	{"none", ""},
+}
+
 // StartTray initializes and starts the system tray.
 func StartTray(mgr *config.Manager, langDir, version string) Actions {
 	configMgr = mgr
 	sysLangDir = langDir
 	appVersion = version
 	acts = Actions{
-		OverrideChan:        make(chan string, 1),
-		HideCurrentGame:     make(chan struct{}, 1),
-		FixGameTitle:        make(chan string, 1),
-		TestPresence:        make(chan struct{}, 1),
-		ToggleConfigGFN:     make(chan bool, 1),
-		ToggleConfigDisc:    make(chan bool, 1),
-		ChangeLanguage:      make(chan string, 1),
-		SetInterval:         make(chan int, 1),
-		SetDelay:            make(chan int, 1),
-		OpenConfigDir:       make(chan struct{}, 1),
-		ToggleAutoStart:     make(chan bool, 1),
-		ToggleGameHistory:   make(chan bool, 1),
-		ToggleShowGFNStatus: make(chan bool, 1),
-		ToggleBrowserGFN:    make(chan bool, 1),
-		ToggleSteamButton:   make(chan bool, 1),
-		ToggleBetaUpdates:   make(chan bool, 1),
-		TogglePause:         make(chan bool, 1),
-		SetDiscordClient:    make(chan string, 1),
-		SetGFNClient:        make(chan string, 1),
-		UpdateClicked:       make(chan struct{}, 1),
-		CheckUpdates:        make(chan struct{}, 1),
-		SetColor:            make(chan map[string]string, 1),
-		QuitChan:            make(chan struct{}),
+		OverrideChan:         make(chan string, 1),
+		HideCurrentGame:      make(chan struct{}, 1),
+		FixGameTitle:         make(chan string, 1),
+		TestPresence:         make(chan struct{}, 1),
+		ToggleConfigGFN:      make(chan bool, 1),
+		ToggleConfigDisc:     make(chan bool, 1),
+		ChangeLanguage:       make(chan string, 1),
+		SetInterval:          make(chan int, 1),
+		SetDelay:             make(chan int, 1),
+		OpenConfigDir:        make(chan struct{}, 1),
+		ToggleAutoStart:      make(chan bool, 1),
+		ToggleGameHistory:    make(chan bool, 1),
+		ToggleShowGFNStatus:  make(chan bool, 1),
+		ToggleBrowserGFN:     make(chan bool, 1),
+		ToggleSteamButton:    make(chan bool, 1),
+		ToggleBetaUpdates:    make(chan bool, 1),
+		ToggleInhibitIdle:    make(chan bool, 1),
+		ToggleAutoPauseMedia: make(chan bool, 1),
+		TogglePerfPower:      make(chan bool, 1),
+		ToggleGamepadChords:  make(chan bool, 1),
+		SetGamepadBindings:   make(chan config.GamepadBindings, 1),
+		TogglePause:          make(chan bool, 1),
+		SetDiscordClient:     make(chan string, 1),
+		SetGFNClient:         make(chan string, 1),
+		UpdateClicked:        make(chan struct{}, 1),
+		CheckUpdates:         make(chan struct{}, 1),
+		SetColor:             make(chan map[string]string, 1),
+		QuitChan:             make(chan struct{}),
 	}
 	go systray.Run(onReady, onExit)
 	return acts
@@ -161,6 +201,38 @@ func SetStatus(state string, gameName string) {
 	}
 }
 
+func resolvedBindings(b config.GamepadBindings) config.GamepadBindings {
+	def := config.DefaultGamepadBindings()
+	if gamepad.NormalizeButtonName(b.Modifier) == "" || gamepad.NormalizeButtonName(b.Modifier) == "none" {
+		b.Modifier = def.Modifier
+	} else {
+		b.Modifier = gamepad.NormalizeButtonName(b.Modifier)
+	}
+	if gamepad.NormalizeButtonName(b.QuickComms) == "" {
+		b.QuickComms = def.QuickComms
+	} else {
+		b.QuickComms = gamepad.NormalizeButtonName(b.QuickComms)
+	}
+	if gamepad.NormalizeButtonName(b.MicMute) == "" {
+		b.MicMute = def.MicMute
+	} else {
+		b.MicMute = gamepad.NormalizeButtonName(b.MicMute)
+	}
+	if gamepad.NormalizeButtonName(b.TogglePause) == "" {
+		b.TogglePause = def.TogglePause
+	} else {
+		b.TogglePause = gamepad.NormalizeButtonName(b.TogglePause)
+	}
+	return b
+}
+
+func buttonLabelLocalized(btnID string) string {
+	if gamepad.NormalizeButtonName(btnID) == "none" {
+		return i18n.T("tray_gamepad_disabled", "Disabled")
+	}
+	return gamepad.ButtonDisplayLabel(btnID)
+}
+
 func onReady() {
 	s := configMgr.GetSettings()
 
@@ -178,6 +250,90 @@ func onReady() {
 	// ── Quick Controls ──
 	systray.AddSeparator()
 	mPause = systray.AddMenuItemCheckbox(i18n.T("tray_pause_presence", "Pause Presence"), "", false)
+	mGamepadChords := systray.AddMenuItemCheckbox(i18n.T("tray_gamepad_shortcuts", "Gamepad Shortcuts"), "", s.EnableGamepadChords)
+
+	bindings := resolvedBindings(s.GamepadBindings)
+	var bindMu sync.Mutex
+	mGamepadBindings := systray.AddMenuItem(i18n.T("tray_gamepad_bindings", "Gamepad Bindings"), "")
+
+	modFmt := i18n.T("tray_gamepad_modifier", "Modifier: %s")
+	commsFmt := i18n.T("tray_gamepad_comms", "Quick-Comms: %s")
+	muteFmt := i18n.T("tray_gamepad_mute", "Mic Mute: %s")
+	pauseFmt := i18n.T("tray_gamepad_pause", "Pause Presence: %s")
+
+	mBindMod := mGamepadBindings.AddSubMenuItem(fmt.Sprintf(modFmt, buttonLabelLocalized(bindings.Modifier)), "")
+	mBindComms := mGamepadBindings.AddSubMenuItem(fmt.Sprintf(commsFmt, buttonLabelLocalized(bindings.QuickComms)), "")
+	mBindMute := mGamepadBindings.AddSubMenuItem(fmt.Sprintf(muteFmt, buttonLabelLocalized(bindings.MicMute)), "")
+	mBindPause := mGamepadBindings.AddSubMenuItem(fmt.Sprintf(pauseFmt, buttonLabelLocalized(bindings.TogglePause)), "")
+	mBindReset := mGamepadBindings.AddSubMenuItem(i18n.T("tray_gamepad_reset", "Reset to Defaults"), "")
+
+	buildRadioBinding := func(parent *systray.MenuItem, titleFmt string, opts []buttonOption, initial string, onSelect func(string)) map[string]*systray.MenuItem {
+		items := make(map[string]*systray.MenuItem, len(opts))
+		for _, opt := range opts {
+			lbl := opt.label
+			if opt.id == "none" {
+				lbl = i18n.T("tray_gamepad_disabled", "Disabled")
+			}
+			items[opt.id] = parent.AddSubMenuItemCheckbox(lbl, "", initial == opt.id)
+		}
+		for _, opt := range opts {
+			mi := items[opt.id]
+			btnID := opt.id
+			go func(item *systray.MenuItem, id string) {
+				for range item.ClickedCh {
+					for k, other := range items {
+						if k == id {
+							other.Check()
+						} else {
+							other.Uncheck()
+						}
+					}
+					parent.SetTitle(fmt.Sprintf(titleFmt, buttonLabelLocalized(id)))
+					onSelect(id)
+				}
+			}(mi, btnID)
+		}
+		return items
+	}
+
+	modItems := buildRadioBinding(mBindMod, modFmt, modifierButtonOptions, bindings.Modifier, func(id string) {
+		bindMu.Lock()
+		bindings.Modifier = id
+		out := bindings
+		bindMu.Unlock()
+		acts.SetGamepadBindings <- out
+	})
+	commsItems := buildRadioBinding(mBindComms, commsFmt, actionButtonOptions, bindings.QuickComms, func(id string) {
+		bindMu.Lock()
+		bindings.QuickComms = id
+		out := bindings
+		bindMu.Unlock()
+		acts.SetGamepadBindings <- out
+	})
+	muteItems := buildRadioBinding(mBindMute, muteFmt, actionButtonOptions, bindings.MicMute, func(id string) {
+		bindMu.Lock()
+		bindings.MicMute = id
+		out := bindings
+		bindMu.Unlock()
+		acts.SetGamepadBindings <- out
+	})
+	pauseItems := buildRadioBinding(mBindPause, pauseFmt, actionButtonOptions, bindings.TogglePause, func(id string) {
+		bindMu.Lock()
+		bindings.TogglePause = id
+		out := bindings
+		bindMu.Unlock()
+		acts.SetGamepadBindings <- out
+	})
+
+	syncRadio := func(items map[string]*systray.MenuItem, selected string) {
+		for k, item := range items {
+			if k == selected {
+				item.Check()
+			} else {
+				item.Uncheck()
+			}
+		}
+	}
 
 	// ── Game Overrides & Quick Fixes ──
 	systray.AddSeparator()
@@ -201,13 +357,18 @@ func onReady() {
 	mInterval = mPresenceCfg.AddSubMenuItem(fmt.Sprintf(i18n.T("tray_polling_interval", "Interval: %ds"), s.PollingInterval), "")
 	mTestRPC := mPresenceCfg.AddSubMenuItem(i18n.T("tray_test_presence", "Test Discord Presence"), "")
 
-	// 2. Startup & Launch
+	// 2. Gaming Mode
+	mGamingMode := mConfig.AddSubMenuItem(i18n.T("tray_gaming_mode", "Gaming Mode"), "")
+	mInhibitIdle := mGamingMode.AddSubMenuItemCheckbox(i18n.T("config_inhibit_idle", "Prevent Screen Lock While Gaming"), "", s.InhibitIdleOnGame)
+	mAutoPauseMedia := mGamingMode.AddSubMenuItemCheckbox(i18n.T("config_auto_pause_media", "Auto-Pause Music While Gaming"), "", s.AutoPauseMedia)
+	mPerfPower := mGamingMode.AddSubMenuItemCheckbox(i18n.T("config_perf_power", "Performance Power Profile"), "", s.PerformancePowerProfile)
+
+	// 3. Startup & Launch
 	mStartupCfg := mConfig.AddSubMenuItem(i18n.T("tray_cfg_startup", "Startup & Launch"), "")
 	mAutoStart := mStartupCfg.AddSubMenuItemCheckbox(i18n.T("tray_auto_start", "Auto-start on Login"), "", isAutoStartEnabled())
 	mStartGFN := mStartupCfg.AddSubMenuItemCheckbox(i18n.T("config_start_gfn", "Start GeForce NOW on launch"), "", s.StartGFNOnLaunch)
 	mStartDisc := mStartupCfg.AddSubMenuItemCheckbox(i18n.T("config_start_discord", "Start Discord on launch"), "", s.StartDiscordOnLaunch)
 	mDelay = mStartupCfg.AddSubMenuItem(fmt.Sprintf(i18n.T("tray_startup_delay", "Delay: %ds"), s.StartupDelay), "")
-	mBetaUpdates := mStartupCfg.AddSubMenuItemCheckbox(i18n.T("config_beta_updates", "Include Pre-release Updates (Beta)"), "", updater.IsBetaChannel(s.UpdateChannel))
 
 	// 3. Discord Client
 	mDiscordClient := mConfig.AddSubMenuItem(i18n.T("tray_discord_client", "Discord Client"), "")
@@ -321,12 +482,14 @@ func onReady() {
 	// 7. Open Config Folder
 	mOpenConfig := mConfig.AddSubMenuItem(i18n.T("tray_open_config_dir", "Open Configuration Folder"), "")
 
-	// ── Utilities & Footer ──
+	// ── Utilities & Updates ──
 	mLogs := systray.AddMenuItem(i18n.T("tray_open_logs", "Open Logs"), "")
-	mCheck := systray.AddMenuItem(i18n.T("tray_check_updates", "Check for Updates"), "")
-	systray.AddSeparator()
-	mVersion := systray.AddMenuItem(fmt.Sprintf(i18n.T("tray_version", "Version: %s"), appVersion), "")
+	mUpdates := systray.AddMenuItem(i18n.T("tray_updates", "Updates"), "")
+	mVersion := mUpdates.AddSubMenuItem(fmt.Sprintf(i18n.T("tray_version", "Version: %s"), appVersion), "")
 	mVersion.Disable()
+	mCheck := mUpdates.AddSubMenuItem(i18n.T("tray_check_updates", "Check for Updates"), "")
+	mBetaUpdates := mUpdates.AddSubMenuItemCheckbox(i18n.T("config_beta_updates", "Include Pre-release Updates (Beta)"), "", updater.IsBetaChannel(s.UpdateChannel))
+	systray.AddSeparator()
 	mExit := systray.AddMenuItem(i18n.T("tray_exit", "Exit"), "")
 
 	go func() {
@@ -359,6 +522,28 @@ func onReady() {
 					mPause.Uncheck()
 				}
 				acts.TogglePause <- val
+			case <-mGamepadChords.ClickedCh:
+				val := !mGamepadChords.Checked()
+				if val {
+					mGamepadChords.Check()
+				} else {
+					mGamepadChords.Uncheck()
+				}
+				acts.ToggleGamepadChords <- val
+			case <-mBindReset.ClickedCh:
+				def := config.DefaultGamepadBindings()
+				bindMu.Lock()
+				bindings = def
+				bindMu.Unlock()
+				syncRadio(modItems, def.Modifier)
+				syncRadio(commsItems, def.QuickComms)
+				syncRadio(muteItems, def.MicMute)
+				syncRadio(pauseItems, def.TogglePause)
+				mBindMod.SetTitle(fmt.Sprintf(modFmt, buttonLabelLocalized(def.Modifier)))
+				mBindComms.SetTitle(fmt.Sprintf(commsFmt, buttonLabelLocalized(def.QuickComms)))
+				mBindMute.SetTitle(fmt.Sprintf(muteFmt, buttonLabelLocalized(def.MicMute)))
+				mBindPause.SetTitle(fmt.Sprintf(pauseFmt, buttonLabelLocalized(def.TogglePause)))
+				acts.SetGamepadBindings <- def
 			case <-mLogs.ClickedCh:
 				openLogs()
 			case <-mStartGFN.ClickedCh:
@@ -439,6 +624,30 @@ func onReady() {
 					mBetaUpdates.Uncheck()
 				}
 				acts.ToggleBetaUpdates <- val
+			case <-mInhibitIdle.ClickedCh:
+				val := !mInhibitIdle.Checked()
+				if val {
+					mInhibitIdle.Check()
+				} else {
+					mInhibitIdle.Uncheck()
+				}
+				acts.ToggleInhibitIdle <- val
+			case <-mAutoPauseMedia.ClickedCh:
+				val := !mAutoPauseMedia.Checked()
+				if val {
+					mAutoPauseMedia.Check()
+				} else {
+					mAutoPauseMedia.Uncheck()
+				}
+				acts.ToggleAutoPauseMedia <- val
+			case <-mPerfPower.ClickedCh:
+				val := !mPerfPower.Checked()
+				if val {
+					mPerfPower.Check()
+				} else {
+					mPerfPower.Uncheck()
+				}
+				acts.TogglePerfPower <- val
 			case <-mUpdate.ClickedCh:
 				acts.UpdateClicked <- struct{}{}
 			case <-mPlayCol.ClickedCh:

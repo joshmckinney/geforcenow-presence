@@ -73,5 +73,22 @@
     "test_presence_ok": "Discord / Vesktop RPC подключён (%s)",
     "test_presence_failed": "Ошибка теста Discord / Vesktop RPC: %s",
     "game_hidden_notice": "Игра %s скрыта из Discord Presence",
-    "game_override_saved": "Сохранена замена названия: %s → %s"
+    "game_override_saved": "Сохранена замена названия: %s → %s",
+    "tray_gaming_mode": "Игровой режим",
+    "config_inhibit_idle": "Запретить блокировку экрана в игре",
+    "config_auto_pause_media": "Автопауза музыки при запуске игры",
+    "config_perf_power": "Профиль питания «Производительность»",
+    "tray_gamepad_shortcuts": "Комбинации геймпада",
+    "tray_gamepad_bindings": "Назначение кнопок геймпада",
+    "tray_gamepad_modifier": "Модификатор: %s",
+    "tray_gamepad_comms": "Quick-Comms: %s",
+    "tray_gamepad_mute": "Микрофон: %s",
+    "tray_gamepad_pause": "Пауза Presence: %s",
+    "tray_gamepad_reset": "Сбросить по умолчанию",
+    "tray_gamepad_disabled": "Отключено",
+    "osd_mic_muted": "Микрофон выключен",
+    "osd_mic_unmuted": "Микрофон включён",
+    "osd_presence_paused": "Discord Presence на паузе",
+    "osd_presence_resumed": "Discord Presence возобновлён",
+    "tray_updates": "Обновления"
 }

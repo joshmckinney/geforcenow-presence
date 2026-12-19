@@ -78,3 +78,33 @@ func CallTogglePause() (bool, error) {
 	}
 	return paused, nil
 }
+
+// CallToggleComms asks the running daemon to toggle focus between GFN and Discord/Vesktop.
+func CallToggleComms() (string, error) {
+	conn, obj, err := connectObject()
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = conn.Close() }()
+
+	var target string
+	if err := obj.Call(interfaceID+".ToggleComms", 0).Store(&target); err != nil {
+		return "", err
+	}
+	return target, nil
+}
+
+// CallToggleMicMute asks the running daemon to toggle PipeWire/PulseAudio microphone mute.
+func CallToggleMicMute() (bool, error) {
+	conn, obj, err := connectObject()
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = conn.Close() }()
+
+	var muted bool
+	if err := obj.Call(interfaceID+".ToggleMicMute", 0).Store(&muted); err != nil {
+		return false, err
+	}
+	return muted, nil
+}

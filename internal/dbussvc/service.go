@@ -28,9 +28,11 @@ type Status struct {
 
 // Handlers supplies daemon callbacks invoked by D-Bus methods.
 type Handlers struct {
-	GetStatus   func() Status
-	SetPaused   func(bool)
-	TogglePause func() bool
+	GetStatus     func() Status
+	SetPaused     func(bool)
+	TogglePause   func() bool
+	ToggleComms   func() (string, error)
+	ToggleMicMute func() (bool, error)
 }
 
 // Service represents a running D-Bus service instance.
@@ -118,6 +120,32 @@ func (s *GFNService) GetStatus() (string, *dbus.Error) {
 	return string(data), nil
 }
 
+// ToggleComms switches focus between GeForce NOW and Discord/Vesktop.
+func (s *GFNService) ToggleComms() (string, *dbus.Error) {
+	if s.handlers.ToggleComms == nil {
+		return "", dbus.MakeFailedError(fmt.Errorf("Quick-Comms handler unavailable"))
+	}
+	target, err := s.handlers.ToggleComms()
+	if err != nil {
+		return "", dbus.MakeFailedError(err)
+	}
+	log.Printf("📥 Received DBus ToggleComms -> %s", target)
+	return target, nil
+}
+
+// ToggleMicMute toggles the default PipeWire/PulseAudio microphone mute state.
+func (s *GFNService) ToggleMicMute() (bool, *dbus.Error) {
+	if s.handlers.ToggleMicMute == nil {
+		return false, dbus.MakeFailedError(fmt.Errorf("mic mute handler unavailable"))
+	}
+	muted, err := s.handlers.ToggleMicMute()
+	if err != nil {
+		return false, dbus.MakeFailedError(err)
+	}
+	log.Printf("📥 Received DBus ToggleMicMute -> muted=%v", muted)
+	return muted, nil
+}
+
 // StartDBusService connects to the session bus and exports the full D-Bus control service.
 func StartDBusService(handlers Handlers) (*Service, error) {
 	conn, err := dbus.ConnectSessionBus()
@@ -168,6 +196,18 @@ func StartDBusService(handlers Handlers) (*Service, error) {
 						Name: "GetStatus",
 						Args: []introspect.Arg{
 							{Name: "statusJson", Type: "s", Direction: "out"},
+						},
+					},
+					{
+						Name: "ToggleComms",
+						Args: []introspect.Arg{
+							{Name: "target", Type: "s", Direction: "out"},
+						},
+					},
+					{
+						Name: "ToggleMicMute",
+						Args: []introspect.Arg{
+							{Name: "muted", Type: "b", Direction: "out"},
 						},
 					},
 				},

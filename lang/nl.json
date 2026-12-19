@@ -73,5 +73,22 @@
     "test_presence_ok": "Discord / Vesktop RPC verbonden (%s)",
     "test_presence_failed": "Discord / Vesktop RPC-test mislukt: %s",
     "game_hidden_notice": "%s verborgen voor Discord Presence",
-    "game_override_saved": "Titeloverschrijving opgeslagen: %s → %s"
+    "game_override_saved": "Titeloverschrijving opgeslagen: %s → %s",
+    "tray_gaming_mode": "Gamemodus",
+    "config_inhibit_idle": "Schermvergrendeling voorkomen tijdens gamen",
+    "config_auto_pause_media": "Muziek automatisch pauzeren tijdens gamen",
+    "config_perf_power": "Prestatie-energieprofiel",
+    "tray_gamepad_shortcuts": "Gamepad-snelkoppelingen",
+    "tray_gamepad_bindings": "Gamepad-toewijzingen",
+    "tray_gamepad_modifier": "Modifier: %s",
+    "tray_gamepad_comms": "Quick-Comms: %s",
+    "tray_gamepad_mute": "Microfoon dempen: %s",
+    "tray_gamepad_pause": "Presence pauzeren: %s",
+    "tray_gamepad_reset": "Standaard herstellen",
+    "tray_gamepad_disabled": "Uitgeschakeld",
+    "osd_mic_muted": "Microfoon gedempt",
+    "osd_mic_unmuted": "Microfoon actief",
+    "osd_presence_paused": "Discord Presence gepauzeerd",
+    "osd_presence_resumed": "Discord Presence hervat",
+    "tray_updates": "Updates"
 }

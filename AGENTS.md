@@ -30,11 +30,14 @@ Build dependencies on Linux:
 
 ## Repository Layout
 
-- `main.go`, `cli.go` — Daemon entry point, embedded locales, single-instance lock, CLI subcommands (`status`, `pause`, `resume`, `toggle`, `force`, `clear`, `update`, `doctor`).
+- `main.go`, `cli.go` — Daemon entry point, embedded locales, single-instance lock, CLI subcommands (`status`, `comms`, `mute`, `pause`, `resume`, `toggle`, `force`, `clear`, `test`, `update`, `doctor`).
+- `internal/comms/` — Quick-Comms compositor switcher (including Niri centered floating overlay), pure-Go Wayland `wlr-layer-shell` fullscreen OSD pill, and PipeWire/PulseAudio mic mute.
 - `internal/config/` — Persistent user settings (`app_settings.json`).
 - `internal/dbussvc/` — Session D-Bus service (`com.github.joshmckinney.GFNPresence`) and CLI client helpers.
 - `internal/detector/` — Process/window detection, event-driven compositor watchers, embedded GNOME Shell extension copy.
 - `internal/discord/` — Discord IPC client, socket discovery, detectable apps cache.
+- `internal/gamemode/` — Automatic Gaming Mode (idle inhibit, MPRIS auto-pause/resume, power-profiles-daemon hold, lifecycle hooks).
+- `internal/gamepad/` — Pure-Go Linux `evdev` controller chord listener with customizable bindings.
 - `internal/i18n/` — POSIX/BCP-47 locale detection, embedded fallback loader, 17-locale parity tests.
 - `internal/launcher/` — GFN/Discord launcher and optional 30-day Game History dummy process manager.
 - `internal/metadata/`, `internal/steam/`, `internal/gog/`, `internal/titlematch/` — Cover art pipeline and sequel-aware title matching.

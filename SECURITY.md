@@ -33,8 +33,9 @@ optional in-app/CLI updater.
 Security reports are evaluated against this model:
 
 - The user's own config directory (`~/.config/geforcenow-presence/`) is
-  trusted. Features like `discord_launch_command` and `gfn_launch_command`
-  execute user-configured commands by design.
+  trusted. Features like `discord_launch_command`, `gfn_launch_command`,
+  `on_game_start_command`, and `on_game_stop_command` execute user-configured
+  commands by design.
 - Processes running under the same UID already share the desktop session,
   session D-Bus, and home directory; cross-UID isolation and untrusted remote
   inputs are the relevant boundaries.

@@ -15,10 +15,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/joshmckinney/geforcenow-presence/internal/comms"
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
 	"github.com/joshmckinney/geforcenow-presence/internal/dbussvc"
 	"github.com/joshmckinney/geforcenow-presence/internal/detector"
 	"github.com/joshmckinney/geforcenow-presence/internal/discord"
+	"github.com/joshmckinney/geforcenow-presence/internal/gamepad"
 	"github.com/joshmckinney/geforcenow-presence/internal/i18n"
 	"github.com/joshmckinney/geforcenow-presence/internal/launcher"
 	"github.com/joshmckinney/geforcenow-presence/internal/metadata"
@@ -130,6 +132,48 @@ func main() {
 		}
 	}
 
+	handleQuickComms := func() (string, error) {
+		s := configMgr.GetSettings()
+		target, err := comms.ToggleComms(s.DiscordClient)
+		if err != nil {
+			if !launcher.IsDiscordRunning() {
+				if launcher.LaunchDiscord(s.DiscordClient, s.DiscordLaunchCommand) {
+					comms.ShowOSD(
+						i18n.T("tray_title", "GeForce NOW Presence"),
+						i18n.T("launching_discord", "🚀 Launching Discord..."),
+						"applications-internet",
+					)
+					return "launched", nil
+				}
+			}
+			return "", err
+		}
+		log.Printf("💬 Quick-Comms focused: %s", target)
+		return target, nil
+	}
+
+	handleToggleMicMute := func() (bool, error) {
+		muted, err := comms.ToggleMicMute()
+		if err != nil {
+			return false, err
+		}
+		if muted {
+			comms.ShowOSD(
+				i18n.T("tray_title", "GeForce NOW Presence"),
+				i18n.T("osd_mic_muted", "Microphone Muted"),
+				"microphone-sensitivity-muted-symbolic",
+			)
+		} else {
+			comms.ShowOSD(
+				i18n.T("tray_title", "GeForce NOW Presence"),
+				i18n.T("osd_mic_unmuted", "Microphone Live"),
+				"audio-input-microphone-symbolic",
+			)
+		}
+		log.Printf("🎙️ Microphone muted=%v", muted)
+		return muted, nil
+	}
+
 	dbusSvc, err := dbussvc.StartDBusService(dbussvc.Handlers{
 		GetStatus: func() dbussvc.Status {
 			snap := pm.Snapshot()
@@ -146,21 +190,17 @@ func main() {
 		SetPaused: func(paused bool) {
 			pm.SetPaused(paused)
 			ui.UpdatePauseItem(paused)
-			select {
-			case refreshChan <- struct{}{}:
-			default:
-			}
+			triggerRefresh()
 		},
 		TogglePause: func() bool {
 			next := !pm.IsPaused()
 			pm.SetPaused(next)
 			ui.UpdatePauseItem(next)
-			select {
-			case refreshChan <- struct{}{}:
-			default:
-			}
+			triggerRefresh()
 			return next
 		},
+		ToggleComms:   handleQuickComms,
+		ToggleMicMute: handleToggleMicMute,
 	})
 	var dbusChan <-chan string
 	if err != nil {
@@ -183,6 +223,46 @@ func main() {
 
 	uiActs := ui.StartTray(configMgr, langDir, version)
 	defer ui.QuitTray()
+
+	toGamepadBindings := func(b config.GamepadBindings) gamepad.Bindings {
+		return gamepad.Bindings{
+			Modifier:    b.Modifier,
+			QuickComms:  b.QuickComms,
+			MicMute:     b.MicMute,
+			TogglePause: b.TogglePause,
+		}
+	}
+
+	gpListener := gamepad.New(settings.EnableGamepadChords, toGamepadBindings(settings.GamepadBindings), func(act gamepad.Action) {
+		switch act {
+		case gamepad.ActionToggleComms:
+			if _, err := handleQuickComms(); err != nil {
+				log.Printf("⚠️ Gamepad Quick-Comms failed: %v", err)
+			}
+		case gamepad.ActionToggleMicMute:
+			if _, err := handleToggleMicMute(); err != nil {
+				log.Printf("⚠️ Gamepad mic mute failed: %v", err)
+			}
+		case gamepad.ActionTogglePause:
+			next := !pm.IsPaused()
+			pm.SetPaused(next)
+			ui.UpdatePauseItem(next)
+			triggerRefresh()
+			if next {
+				comms.ShowOSD(
+					i18n.T("tray_title", "GeForce NOW Presence"),
+					i18n.T("osd_presence_paused", "Discord Presence Paused"),
+					"media-playback-pause-symbolic",
+				)
+			} else {
+				comms.ShowOSD(
+					i18n.T("tray_title", "GeForce NOW Presence"),
+					i18n.T("osd_presence_resumed", "Discord Presence Resumed"),
+					"media-playback-start-symbolic",
+				)
+			}
+		}
+	})
 
 	go func() {
 		for {
@@ -361,6 +441,33 @@ func main() {
 						ui.ShowUpdateAvailable(newTag)
 					}
 				}(val)
+			case val := <-uiActs.ToggleInhibitIdle:
+				s := configMgr.GetSettings()
+				s.InhibitIdleOnGame = val
+				configMgr.SetSettings(s)
+				pm.SyncGameMode()
+				log.Printf("🛡️ Gaming Mode idle inhibit: %v", val)
+			case val := <-uiActs.ToggleAutoPauseMedia:
+				s := configMgr.GetSettings()
+				s.AutoPauseMedia = val
+				configMgr.SetSettings(s)
+				log.Printf("🎵 Gaming Mode auto-pause media: %v", val)
+			case val := <-uiActs.TogglePerfPower:
+				s := configMgr.GetSettings()
+				s.PerformancePowerProfile = val
+				configMgr.SetSettings(s)
+				pm.SyncGameMode()
+				log.Printf("⚡ Gaming Mode performance power profile: %v", val)
+			case val := <-uiActs.ToggleGamepadChords:
+				s := configMgr.GetSettings()
+				s.EnableGamepadChords = val
+				configMgr.SetSettings(s)
+				gpListener.SetEnabled(val)
+			case bindings := <-uiActs.SetGamepadBindings:
+				s := configMgr.GetSettings()
+				s.GamepadBindings = bindings
+				configMgr.SetSettings(s)
+				gpListener.SetBindings(toGamepadBindings(bindings))
 			case val := <-uiActs.TogglePause:
 				pm.SetPaused(val)
 				select {
@@ -455,6 +562,7 @@ func main() {
 	}()
 
 	stop := make(chan struct{})
+	go gpListener.Run(stop)
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
 

@@ -20,6 +20,9 @@
 ## Features
 
 - **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
+- **Quick-Comms & PipeWire mic mute** — One-keystroke or gamepad toggle (`geforcenow-presence comms` / `mute`) that pops Vesktop/Discord as a floating overlay right over GeForce NOW (and restores its original tiling/workspace on toggle-back in Niri and GNOME Wayland, with native IPC switching on Hyprland, Sway, KDE, and X11) plus global PipeWire/PulseAudio mic mute with a fullscreen-visible `wlr-layer-shell` / GNOME Shell OSD pill.
+- **Automatic Gaming Mode** — While a GeForce NOW game is active, automatically inhibits desktop screen lock/idle (essential for gamepad play), optionally pauses active MPRIS music players and resumes them on exit, optionally holds `performance` power profile via `power-profiles-daemon`, and runs optional `on_game_start_command` / `on_game_stop_command` hooks.
+- **Pure-Go Gamepad Shortcuts** — Hold `Guide + LB` (Quick-Comms), `Guide + RB` (Mic Mute), or `Guide + Back` (Pause Presence) directly from any standard Linux controller (`/dev/input/event*`)—with live custom button remapping right from the system tray (`Gamepad Bindings`) or `app_settings.json`.
 - **Automatic & instant game detection** — Detects both the official GeForce NOW Flatpak and **Browser / PWA** sessions (Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) with event-driven instant updates on Niri, Hyprland, Sway, and GNOME Wayland, plus KDE Plasma (`kdotool` / XWayland) and X11 support.
 - **Box art, Discord app icons & clickable buttons** — Looks up crisp Steam box art (`library_600x900.jpg` with `header.jpg` fallback), GOG covers + store links, and official Discord app icons (covering titles from other storefronts as well with zero API keys), caches lookups to disk, uses strict sequel-aware matching (`titlematch`) for Discord Client IDs, and optionally shows **"View on Steam"** or **"View on GOG"** buttons.
 - **Zero-JSON system tray & persistent config** — Pause/resume presence, **Hide This Game**, **Fix Game Title / Artwork…**, or **Test Discord Presence** in one click, pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`, `Legcord`) and **GeForce NOW Client** (`Auto`, `Official Flatpak`, `Browser`, `Browser PWA`, `GeForce NOW Electron`), manage polling interval, startup delay, status icon colors, language (17 embedded locales), browser/PWA detection, auto-start, and PGP + SHA-256 verified in-app updates (stable or beta).
@@ -43,7 +46,7 @@
 > - **Browser & PWA sessions:** Supported out of the box for Chrome, Chromium, Edge, Brave, Firefox, and Vivaldi (including installed `play.geforcenow.com` PWAs). Toggle **Detect GeForce NOW in Browser / PWA** in the tray menu (or `"detect_browser_gfn"` in `app_settings.json`) to restrict detection strictly to the Flatpak app.
 > - **Vesktop / arRPC:** Ensure **Enable Rich Presence (arRPC)** is enabled in Vesktop settings. Optional 30-day **Game History** (dummy process spoofing) only applies to the official Discord desktop client, as Vesktop uses web-based arRPC rather than local process scanning.
 > - **Multiple Discord / GeForce NOW clients:** Choose your preferred launch targets under **Configuration → Discord Client** (`auto`, `discord`, `vesktop`, `equibop`, `legcord`) and **Configuration → GeForce NOW Client** (`auto`, `flatpak`, `browser`, `pwa`, `geforcenow-electron`), or set `"discord_launch_command"` / `"gfn_launch_command"` in `~/.config/geforcenow-presence/app_settings.json` for custom wrappers or flags.
-> - **Ignored games & persistent title overrides:** Set `"ignored_games": ["Game Name"]` to hide specific games, `"game_overrides": {"GFN Title": "Clean Name"}` to permanently remap titles, or `"custom_client_id"` to use your own fallback Discord Application ID.
+> - **Ignored games, overrides & lifecycle hooks:** Use the tray (**Hide This Game** / **Fix Game Title / Artwork…**) or configure `"ignored_games"`, `"game_overrides"`, `"custom_client_id"`, `"on_game_start_command"`, and `"on_game_stop_command"` (receives `GFN_GAME` and `GFN_EVENT`) in `~/.config/geforcenow-presence/app_settings.json`.
 > - **Localized Discord status:** The `"Playing on GeForce NOW"` status line automatically matches your active UI language. To pin a specific string (e.g., English on international servers), set `"custom_gfn_status"` in `~/.config/geforcenow-presence/app_settings.json`.
 
 ---
@@ -151,6 +154,9 @@ Control or inspect a running daemon from scripts, keybindings, or status bars:
 geforcenow-presence status             # human-readable status
 geforcenow-presence status --json      # JSON status payload
 geforcenow-presence status --waybar    # Waybar custom module JSON
+geforcenow-presence comms              # Quick-Comms: toggle focus between GFN and Discord/Vesktop
+geforcenow-presence mute               # toggle PipeWire/PulseAudio mic mute with OSD feedback
+geforcenow-presence mute --status      # query current microphone mute state (--json supported)
 geforcenow-presence pause              # pause Discord Rich Presence
 geforcenow-presence resume             # resume Discord Rich Presence
 geforcenow-presence toggle             # toggle pause state
@@ -179,14 +185,17 @@ Example **Waybar** module (`~/.config/waybar/config.jsonc`):
 
 Right-click the tray icon to:
 - **Pause Presence** / resume broadcasting without stopping the daemon
+- **Gamepad Shortcuts** & **Gamepad Bindings** — enable/disable controller chords in one click and remap **Modifier**, **Quick-Comms**, **Mic Mute**, and **Pause Presence** live (or disable individual actions / reset to defaults)
 - Override, fix permanently, or hide games (**Force Game Name...** / **Fix Game Title / Artwork...** / **Hide This Game** / **Clear Override**)
 - **Configuration** (organized into submenus):
   - **Presence & Detection** — toggle `"Playing on GeForce NOW"` status, `"View on Steam"` / `"View on GOG"` button, Browser/PWA detection, 30-day Game History, polling interval (applied live), and **Test Discord Presence**
-  - **Startup & Launch** — toggle auto-start on login, launch-with-app options, startup delay, and **Include Pre-release Updates (Beta)**
+  - **Gaming Mode** — toggle **Prevent Screen Lock While Gaming**, **Auto-Pause Music While Gaming**, and **Performance Power Profile**
+  - **Startup & Launch** — toggle auto-start on login, launch-with-app options, and startup delay
   - **Discord Client** & **GeForce NOW Client** — pick your preferred launch targets
   - **Custom Status Colors** & **Language** (17 embedded locales)
   - **Open Configuration Folder**
-- Open logs (`~/.local/state/geforcenow-presence/geforce_presence.log`) or check for and apply PGP + SHA-256 verified updates in-app
+- **Open Logs** (`~/.local/state/geforcenow-presence/geforce_presence.log`)
+- **Updates** — view current version, check for PGP + SHA-256 verified updates, and opt into **Include Pre-release Updates (Beta)** (when an update is found, a 1-click **Update Available** item appears at the top of the tray)
 
 ---
 

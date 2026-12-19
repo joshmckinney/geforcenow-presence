@@ -10,10 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/joshmckinney/geforcenow-presence/internal/comms"
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
 	"github.com/joshmckinney/geforcenow-presence/internal/dbussvc"
 	"github.com/joshmckinney/geforcenow-presence/internal/detector"
 	"github.com/joshmckinney/geforcenow-presence/internal/discord"
+	"github.com/joshmckinney/geforcenow-presence/internal/gamepad"
 	"github.com/joshmckinney/geforcenow-presence/internal/i18n"
 	"github.com/joshmckinney/geforcenow-presence/internal/launcher"
 	"github.com/joshmckinney/geforcenow-presence/internal/updater"
@@ -94,6 +96,10 @@ func maybeRunCLI(args []string) (bool, int) {
 		}
 		fmt.Println("Cleared manual game override.")
 		return true, 0
+	case "comms":
+		return true, runCLIComms()
+	case "mute":
+		return true, runCLIMute(args[1:])
 	case "test":
 		return true, runCLITest()
 	case "doctor":
@@ -126,6 +132,8 @@ Daemon Flags:
 
 Commands:
   status [--json|--waybar]  Show current presence status (JSON or Waybar module output)
+  comms                     Quick-Comms: toggle focus between GeForce NOW and Discord/Vesktop
+  mute [--status|--json]    Toggle PipeWire/PulseAudio mic mute (or query current status)
   pause                     Pause Discord Rich Presence broadcasting
   resume                    Resume Discord Rich Presence broadcasting
   toggle                    Toggle pause state
@@ -271,11 +279,15 @@ func formatElapsed(secs int64) string {
 
 func loadSettingsReadOnly(configDir string) config.AppSettings {
 	settings := config.AppSettings{
-		DetectBrowserGFN: true,
-		ShowPlayingOnGFN: true,
-		ShowSteamButton:  true,
-		PollingInterval:  10,
-		StartupDelay:     5,
+		DetectBrowserGFN:    true,
+		ShowPlayingOnGFN:    true,
+		ShowSteamButton:     true,
+		InhibitIdleOnGame:   true,
+		AutoResumeMedia:     true,
+		EnableGamepadChords: true,
+		GamepadBindings:     config.DefaultGamepadBindings(),
+		PollingInterval:     10,
+		StartupDelay:        5,
 	}
 	for _, p := range []string{
 		filepath.Join(configDir, "app_settings.json"),
@@ -373,10 +385,119 @@ func runCLIDoctor() int {
 		fmt.Println("[INFO] Daemon D-Bus service not currently running")
 	}
 
-	// 6. Paths & update channel
+	// 6. Audio / PipeWire mic & Voice status
+	mic := comms.GetMicStatus()
+	if mic.Available {
+		state := "live"
+		if mic.Muted {
+			state = "muted"
+		}
+		voiceInfo := ""
+		if mic.VoiceAppActive != "" {
+			voiceInfo = fmt.Sprintf(", active_voice=%s", mic.VoiceAppActive)
+		}
+		fmt.Printf("[OK]   Microphone: %s via %s%s\n", state, mic.Backend, voiceInfo)
+	} else {
+		fmt.Println("[INFO] Microphone control unavailable (install wireplumber/wpctl or pactl for mic mute)")
+	}
+
+	// 7. Gamepad chords
+	pads := gamepad.DiscoverGamepads()
+	gb := settings.GamepadBindings
+	if gb.Modifier == "" {
+		gb = config.DefaultGamepadBindings()
+	}
+	if len(pads) > 0 {
+		fmt.Printf("[OK]   Gamepads detected (%d, chords_enabled=%v): %s\n", len(pads), settings.EnableGamepadChords, strings.Join(pads, ", "))
+	} else {
+		fmt.Printf("[INFO] No gamepads currently connected (chords_enabled=%v)\n", settings.EnableGamepadChords)
+	}
+	fmt.Printf("[INFO] Gamepad bindings: modifier=%s, comms=%s, mute=%s, pause=%s\n",
+		gamepad.ButtonDisplayLabel(gb.Modifier),
+		gamepad.ButtonDisplayLabel(gb.QuickComms),
+		gamepad.ButtonDisplayLabel(gb.MicMute),
+		gamepad.ButtonDisplayLabel(gb.TogglePause))
+
+	// 8. Gaming Mode summary
+	fmt.Printf("[INFO] Gaming Mode: inhibit_idle=%v, auto_pause_media=%v, perf_power=%v\n",
+		settings.InhibitIdleOnGame, settings.AutoPauseMedia, settings.PerformancePowerProfile)
+
+	// 9. Paths & update channel
 	fmt.Printf("[INFO] Update channel: %s\n", updater.NormalizeChannel(settings.UpdateChannel))
 	fmt.Printf("[INFO] Config: %s\n", filepath.Join(configDir, "app_settings.json"))
 	fmt.Printf("[INFO] State:  %s\n", stateDir)
+	return 0
+}
+
+func runCLIComms() int {
+	if target, err := dbussvc.CallToggleComms(); err == nil {
+		fmt.Printf("Quick-Comms focused: %s\n", target)
+		return 0
+	}
+	configDir, _, _ := getPaths()
+	settings := loadSettingsReadOnly(configDir)
+	target, err := comms.ToggleComms(settings.DiscordClient)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Quick-Comms error: %v\n", err)
+		return 1
+	}
+	fmt.Printf("Quick-Comms focused: %s\n", target)
+	return 0
+}
+
+func runCLIMute(args []string) int {
+	statusOnly := false
+	jsonMode := false
+	for _, a := range args {
+		switch a {
+		case "--status":
+			statusOnly = true
+		case "--json":
+			jsonMode = true
+			statusOnly = true
+		}
+	}
+
+	if statusOnly {
+		st := comms.GetMicStatus()
+		if jsonMode {
+			out, _ := json.MarshalIndent(st, "", "  ")
+			fmt.Println(string(out))
+		} else if !st.Available {
+			fmt.Println("Microphone: unavailable")
+			return 1
+		} else if st.Muted {
+			fmt.Printf("Microphone: muted (%s)\n", st.Backend)
+		} else {
+			fmt.Printf("Microphone: live (%s)\n", st.Backend)
+		}
+		if !st.Available {
+			return 1
+		}
+		return 0
+	}
+
+	if muted, err := dbussvc.CallToggleMicMute(); err == nil {
+		if muted {
+			fmt.Println("Microphone muted.")
+		} else {
+			fmt.Println("Microphone live.")
+		}
+		return 0
+	}
+
+	muted, err := comms.ToggleMicMute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Mic mute error: %v\n", err)
+		return 1
+	}
+	if muted {
+		fmt.Println("Microphone muted.")
+		comms.ShowOSDBlocking("GeForce NOW Presence", "Microphone Muted", "microphone-sensitivity-muted-symbolic")
+	} else {
+		fmt.Println("Microphone live.")
+		comms.ShowOSDBlocking("GeForce NOW Presence", "Microphone Live", "audio-input-microphone-symbolic")
+	}
 	return 0
 }
 

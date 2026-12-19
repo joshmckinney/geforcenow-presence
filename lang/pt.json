@@ -73,5 +73,22 @@
     "test_presence_ok": "Discord / Vesktop RPC ligado (%s)",
     "test_presence_failed": "Falha no teste Discord / Vesktop RPC: %s",
     "game_hidden_notice": "%s ocultado do Discord Presence",
-    "game_override_saved": "Substituição de título guardada: %s → %s"
+    "game_override_saved": "Substituição de título guardada: %s → %s",
+    "tray_gaming_mode": "Modo de Jogo",
+    "config_inhibit_idle": "Impedir bloqueio de ecrã ao jogar",
+    "config_auto_pause_media": "Pausar música automaticamente ao jogar",
+    "config_perf_power": "Perfil de energia Desempenho",
+    "tray_gamepad_shortcuts": "Atalhos do comando",
+    "tray_gamepad_bindings": "Mapeamento do comando",
+    "tray_gamepad_modifier": "Modificador: %s",
+    "tray_gamepad_comms": "Quick-Comms: %s",
+    "tray_gamepad_mute": "Silenciar microfone: %s",
+    "tray_gamepad_pause": "Pausar Presence: %s",
+    "tray_gamepad_reset": "Repor predefinições",
+    "tray_gamepad_disabled": "Desativado",
+    "osd_mic_muted": "Microfone silenciado",
+    "osd_mic_unmuted": "Microfone ativo",
+    "osd_presence_paused": "Discord Presence em pausa",
+    "osd_presence_resumed": "Discord Presence retomado",
+    "tray_updates": "Atualizações"
 }

@@ -8,27 +8,54 @@ import (
 	"sync"
 )
 
+// GamepadBindings configures the controller chord button mapping.
+// Supported buttons: guide, lb, rb, select, start, a, b, x, y, l3, r3 (and "none" to disable an action).
+type GamepadBindings struct {
+	Modifier    string `json:"modifier,omitempty"`
+	QuickComms  string `json:"quick_comms,omitempty"`
+	MicMute     string `json:"mic_mute,omitempty"`
+	TogglePause string `json:"toggle_pause,omitempty"`
+}
+
+// DefaultGamepadBindings returns the standard controller chord bindings.
+func DefaultGamepadBindings() GamepadBindings {
+	return GamepadBindings{
+		Modifier:    "guide",
+		QuickComms:  "lb",
+		MicMute:     "rb",
+		TogglePause: "select",
+	}
+}
+
 // AppSettings represents the application settings.
 type AppSettings struct {
-	Language             string            `json:"language"`
-	StartGFNOnLaunch     bool              `json:"start_gfn_on_launch"`
-	GFNClient            string            `json:"gfn_client,omitempty"`
-	GFNLaunchCommand     string            `json:"gfn_launch_command,omitempty"`
-	StartDiscordOnLaunch bool              `json:"start_discord_on_launch"`
-	DiscordClient        string            `json:"discord_client,omitempty"`
-	DiscordLaunchCommand string            `json:"discord_launch_command,omitempty"`
-	PollingInterval      int               `json:"polling_interval"`
-	StartupDelay         int               `json:"startup_delay"`
-	EnableGameHistory    bool              `json:"enable_game_history"`
-	ShowPlayingOnGFN     bool              `json:"show_playing_on_gfn"`
-	CustomGFNStatus      string            `json:"custom_gfn_status,omitempty"`
-	CustomClientID       string            `json:"custom_client_id,omitempty"`
-	DetectBrowserGFN     bool              `json:"detect_browser_gfn"`
-	ShowSteamButton      bool              `json:"show_steam_button"`
-	UpdateChannel        string            `json:"update_channel,omitempty"`
-	IgnoredGames         []string          `json:"ignored_games,omitempty"`
-	GameOverrides        map[string]string `json:"game_overrides,omitempty"`
-	StatusColors         map[string]string `json:"status_colors"`
+	Language                string            `json:"language"`
+	StartGFNOnLaunch        bool              `json:"start_gfn_on_launch"`
+	GFNClient               string            `json:"gfn_client,omitempty"`
+	GFNLaunchCommand        string            `json:"gfn_launch_command,omitempty"`
+	StartDiscordOnLaunch    bool              `json:"start_discord_on_launch"`
+	DiscordClient           string            `json:"discord_client,omitempty"`
+	DiscordLaunchCommand    string            `json:"discord_launch_command,omitempty"`
+	PollingInterval         int               `json:"polling_interval"`
+	StartupDelay            int               `json:"startup_delay"`
+	EnableGameHistory       bool              `json:"enable_game_history"`
+	ShowPlayingOnGFN        bool              `json:"show_playing_on_gfn"`
+	CustomGFNStatus         string            `json:"custom_gfn_status,omitempty"`
+	CustomClientID          string            `json:"custom_client_id,omitempty"`
+	DetectBrowserGFN        bool              `json:"detect_browser_gfn"`
+	ShowSteamButton         bool              `json:"show_steam_button"`
+	UpdateChannel           string            `json:"update_channel,omitempty"`
+	InhibitIdleOnGame       bool              `json:"inhibit_idle_on_game"`
+	AutoPauseMedia          bool              `json:"auto_pause_media"`
+	AutoResumeMedia         bool              `json:"auto_resume_media"`
+	PerformancePowerProfile bool              `json:"performance_power_profile"`
+	EnableGamepadChords     bool              `json:"enable_gamepad_chords"`
+	GamepadBindings         GamepadBindings   `json:"gamepad_bindings,omitempty"`
+	OnGameStartCommand      string            `json:"on_game_start_command,omitempty"`
+	OnGameStopCommand       string            `json:"on_game_stop_command,omitempty"`
+	IgnoredGames            []string          `json:"ignored_games,omitempty"`
+	GameOverrides           map[string]string `json:"game_overrides,omitempty"`
+	StatusColors            map[string]string `json:"status_colors"`
 }
 
 // Manager handles loading and saving configuration.
@@ -47,15 +74,21 @@ func NewManager(configDir string, stateDir string) *Manager {
 		stateDir:        stateDir,
 		appSettingsPath: filepath.Join(configDir, "app_settings.json"),
 		appSettings: AppSettings{
-			Language:             "",
-			StartGFNOnLaunch:     false,
-			StartDiscordOnLaunch: false,
-			PollingInterval:      10,
-			StartupDelay:         5,
-			EnableGameHistory:    false,
-			ShowPlayingOnGFN:     true,
-			DetectBrowserGFN:     true,
-			ShowSteamButton:      true,
+			Language:                "",
+			StartGFNOnLaunch:        false,
+			StartDiscordOnLaunch:    false,
+			PollingInterval:         10,
+			StartupDelay:            5,
+			EnableGameHistory:       false,
+			ShowPlayingOnGFN:        true,
+			DetectBrowserGFN:        true,
+			ShowSteamButton:         true,
+			InhibitIdleOnGame:       true,
+			AutoPauseMedia:          false,
+			AutoResumeMedia:         true,
+			PerformancePowerProfile: false,
+			EnableGamepadChords:     true,
+			GamepadBindings:         DefaultGamepadBindings(),
 			StatusColors: map[string]string{
 				"playing":      "#2ecc71",
 				"waiting":      "#f1c40f",

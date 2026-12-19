@@ -73,5 +73,22 @@
     "test_presence_ok": "Discord / Vesktop RPC 연결됨 (%s)",
     "test_presence_failed": "Discord / Vesktop RPC 테스트 실패: %s",
     "game_hidden_notice": "Discord 상태에서 %s 숨김",
-    "game_override_saved": "제목 재정의 저장됨: %s → %s"
+    "game_override_saved": "제목 재정의 저장됨: %s → %s",
+    "tray_gaming_mode": "게이밍 모드",
+    "config_inhibit_idle": "게임 중 화면 잠금 방지",
+    "config_auto_pause_media": "게임 시작 시 음악 자동 일시정지",
+    "config_perf_power": "고성능 전원 프로필",
+    "tray_gamepad_shortcuts": "게임패드 단축키",
+    "tray_gamepad_bindings": "게임패드 버튼 설정",
+    "tray_gamepad_modifier": "보조 버튼: %s",
+    "tray_gamepad_comms": "빠른 전환: %s",
+    "tray_gamepad_mute": "마이크 음소거: %s",
+    "tray_gamepad_pause": "상태 일시정지: %s",
+    "tray_gamepad_reset": "기본값으로 재설정",
+    "tray_gamepad_disabled": "비활성화",
+    "osd_mic_muted": "마이크 음소거됨",
+    "osd_mic_unmuted": "마이크 켜짐",
+    "osd_presence_paused": "Discord 상태 일시정지됨",
+    "osd_presence_resumed": "Discord 상태 재개됨",
+    "tray_updates": "업데이트"
 }
