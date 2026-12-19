@@ -30,10 +30,11 @@ func Resolve(gameName string, discordIconURL string) GameMetadata {
 		log.Printf("⚠️ Steam search failed: %v", err)
 	}
 
-	if imgURL, err := gog.FetchGOGArt(gameName); err == nil {
+	if imgURL, storeURL, err := gog.FetchGOGMetadata(gameName); err == nil {
 		log.Printf("🖼️ Found image on GOG: %s", imgURL)
 		meta := GameMetadata{
 			ImageURL: imgURL,
+			StoreURL: storeURL,
 			Source:   "gog",
 		}
 		defaultCache.set(gameName, meta)

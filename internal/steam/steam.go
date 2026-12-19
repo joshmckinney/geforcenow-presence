@@ -11,6 +11,7 @@ import (
 )
 
 var client = &http.Client{Timeout: 10 * time.Second}
+var headClient = &http.Client{Timeout: 3 * time.Second}
 
 type SteamSearchResponse struct {
 	Total int `json:"total"`
@@ -51,9 +52,26 @@ func FetchSteamMetadata(gameName string) (imageURL string, storeURL string, err 
 	}
 
 	appID := result.Items[bestIdx].ID
-	imageURL = fmt.Sprintf("https://cdn.akamai.steamstatic.com/steam/apps/%d/header.jpg", appID)
+	imageURL = resolveBestArtworkURL(appID)
 	storeURL = fmt.Sprintf("https://store.steampowered.com/app/%d/", appID)
 	return imageURL, storeURL, nil
+}
+
+// resolveBestArtworkURL prefers Steam's crisp box-art library cover (600x900) over the wide
+// 460x215 header.jpg so Discord's 1:1 Rich Presence thumbnail isn't aggressively cropped.
+func resolveBestArtworkURL(appID int) string {
+	return resolveBestArtworkURLWithBase("https://cdn.akamai.steamstatic.com", appID, headClient)
+}
+
+func resolveBestArtworkURLWithBase(baseURL string, appID int, hc *http.Client) string {
+	boxArt := fmt.Sprintf("%s/steam/apps/%d/library_600x900.jpg", baseURL, appID)
+	if resp, err := hc.Head(boxArt); err == nil {
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusOK {
+			return boxArt
+		}
+	}
+	return fmt.Sprintf("%s/steam/apps/%d/header.jpg", baseURL, appID)
 }
 
 // FetchSteamArt returns the Steam header artwork URL for the given game.

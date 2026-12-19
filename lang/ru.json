@@ -61,5 +61,17 @@
     "tray_gfn_client_browser": "Браузер (play.geforcenow.com)",
     "tray_gfn_client_pwa": "PWA браузера",
     "presence_view_on_steam": "Открыть в Steam",
-    "config_beta_updates": "Включать предварительные версии (Beta)"
+    "config_beta_updates": "Включать предварительные версии (Beta)",
+    "presence_view_on_gog": "Открыть в GOG",
+    "tray_hide_current_game": "Скрыть эту игру",
+    "tray_fix_game_title": "Исправить название / обложку...",
+    "tray_test_presence": "Проверить Discord Presence",
+    "tray_cfg_presence": "Статус и обнаружение",
+    "tray_cfg_startup": "Запуск и автозагрузка",
+    "fix_game_title_prompt": "Введите правильное название игры (сохранится навсегда):",
+    "test_presence_details": "Тест GeForce NOW Presence",
+    "test_presence_ok": "Discord / Vesktop RPC подключён (%s)",
+    "test_presence_failed": "Ошибка теста Discord / Vesktop RPC: %s",
+    "game_hidden_notice": "Игра %s скрыта из Discord Presence",
+    "game_override_saved": "Сохранена замена названия: %s → %s"
 }

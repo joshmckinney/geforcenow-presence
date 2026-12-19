@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/getlantern/systray"
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
@@ -16,9 +17,12 @@ import (
 	"github.com/joshmckinney/geforcenow-presence/internal/updater"
 )
 
-// Actions represents the tray actions sent back to main
+// Actions represents the tray actions sent back to main.
 type Actions struct {
 	OverrideChan        chan string
+	HideCurrentGame     chan struct{}
+	FixGameTitle        chan string
+	TestPresence        chan struct{}
 	ToggleConfigGFN     chan bool
 	ToggleConfigDisc    chan bool
 	ChangeLanguage      chan string
@@ -45,10 +49,14 @@ var configMgr *config.Manager
 var sysLangDir string
 var mPlaying *systray.MenuItem
 var mPause *systray.MenuItem
+var mHideGame *systray.MenuItem
+var mFixTitle *systray.MenuItem
 var mInterval *systray.MenuItem
 var mDelay *systray.MenuItem
 var mUpdate *systray.MenuItem
 var appVersion string
+var currentGameMu sync.RWMutex
+var currentGameName string
 
 // StartTray initializes and starts the system tray.
 func StartTray(mgr *config.Manager, langDir, version string) Actions {
@@ -57,6 +65,9 @@ func StartTray(mgr *config.Manager, langDir, version string) Actions {
 	appVersion = version
 	acts = Actions{
 		OverrideChan:        make(chan string, 1),
+		HideCurrentGame:     make(chan struct{}, 1),
+		FixGameTitle:        make(chan string, 1),
+		TestPresence:        make(chan struct{}, 1),
 		ToggleConfigGFN:     make(chan bool, 1),
 		ToggleConfigDisc:    make(chan bool, 1),
 		ChangeLanguage:      make(chan string, 1),
@@ -88,6 +99,29 @@ func QuitTray() {
 
 // SetStatus updates the tray icon and tooltip based on the current state.
 func SetStatus(state string, gameName string) {
+	currentGameMu.Lock()
+	if state == "playing" {
+		currentGameName = gameName
+	} else {
+		currentGameName = ""
+	}
+	currentGameMu.Unlock()
+
+	if mHideGame != nil {
+		if state == "playing" && gameName != "" {
+			mHideGame.Show()
+		} else {
+			mHideGame.Hide()
+		}
+	}
+	if mFixTitle != nil {
+		if state == "playing" && gameName != "" {
+			mFixTitle.Show()
+		} else {
+			mFixTitle.Hide()
+		}
+	}
+
 	switch state {
 	case "playing":
 		systray.SetIcon(iconGreen)
@@ -128,6 +162,8 @@ func SetStatus(state string, gameName string) {
 }
 
 func onReady() {
+	s := configMgr.GetSettings()
+
 	systray.SetIcon(iconYellow)
 	systray.SetTitle(i18n.T("tray_title", "GeForce NOW Presence"))
 	systray.SetTooltip(i18n.T("tray_title", "GeForce NOW Presence"))
@@ -137,72 +173,43 @@ func onReady() {
 
 	mPlaying = systray.AddMenuItem(i18n.T("status_initializing", "Status: Initializing..."), "")
 	mPlaying.Disable()
-	// Always keep mPlaying visible now so the user can see what's going on
 	mPlaying.Show()
 
+	// ── Quick Controls ──
 	systray.AddSeparator()
-	mForce := systray.AddMenuItem(i18n.T("tray_force_game", "Force Game Name..."), "")
-	mClear := systray.AddMenuItem(i18n.T("tray_clear_override", "Clear Override"), "")
 	mPause = systray.AddMenuItemCheckbox(i18n.T("tray_pause_presence", "Pause Presence"), "", false)
 
+	// ── Game Overrides & Quick Fixes ──
 	systray.AddSeparator()
-	mLogs := systray.AddMenuItem(i18n.T("tray_open_logs", "Open Logs"), "")
+	mForce := systray.AddMenuItem(i18n.T("tray_force_game", "Force Game Name..."), "")
+	mFixTitle = systray.AddMenuItem(i18n.T("tray_fix_game_title", "Fix Game Title / Artwork..."), "")
+	mFixTitle.Hide()
+	mHideGame = systray.AddMenuItem(i18n.T("tray_hide_current_game", "Hide This Game"), "")
+	mHideGame.Hide()
+	mClear := systray.AddMenuItem(i18n.T("tray_clear_override", "Clear Override"), "")
 
+	// ── Configuration (organized by topic, max 3 menu levels) ──
 	systray.AddSeparator()
-	mLanguage := systray.AddMenuItem(i18n.T("tray_language", "Language"), "")
-	currLang := configMgr.GetSettings().Language
-	if currLang == "" {
-		currLang = i18n.DetectLanguageForDir("", sysLangDir)
-	}
-
-	langs := i18n.GetAvailableLanguages(sysLangDir)
-
-	type langItem struct {
-		code string
-		name string
-	}
-	var sortedLangs []langItem
-	for code, name := range langs {
-		sortedLangs = append(sortedLangs, langItem{code, name})
-	}
-	sort.Slice(sortedLangs, func(i, j int) bool {
-		return sortedLangs[i].name < sortedLangs[j].name
-	})
-
-	for _, l := range sortedLangs {
-		item := mLanguage.AddSubMenuItemCheckbox(l.name, "", currLang == l.code)
-
-		go func(menuItem *systray.MenuItem, langCode string) {
-			for range menuItem.ClickedCh {
-				if !menuItem.Checked() {
-					acts.ChangeLanguage <- langCode
-				}
-			}
-		}(item, l.code)
-	}
-
 	mConfig := systray.AddMenuItem(i18n.T("tray_config", "Configuration"), "")
-	mStartGFN := mConfig.AddSubMenuItemCheckbox(i18n.T("config_start_gfn", "Start GeForce NOW on launch"), "", configMgr.GetSettings().StartGFNOnLaunch)
-	mStartDisc := mConfig.AddSubMenuItemCheckbox(i18n.T("config_start_discord", "Start Discord on launch"), "", configMgr.GetSettings().StartDiscordOnLaunch)
 
-	s := configMgr.GetSettings()
-	mInterval = mConfig.AddSubMenuItem(fmt.Sprintf(i18n.T("tray_polling_interval", "Interval: %ds"), s.PollingInterval), "")
-	mDelay = mConfig.AddSubMenuItem(fmt.Sprintf(i18n.T("tray_startup_delay", "Delay: %ds"), s.StartupDelay), "")
+	// 1. Presence & Detection
+	mPresenceCfg := mConfig.AddSubMenuItem(i18n.T("tray_cfg_presence", "Presence & Detection"), "")
+	mShowGFNStatus := mPresenceCfg.AddSubMenuItemCheckbox(i18n.T("config_show_gfn_status", "Show 'Playing on GeForce NOW' status"), "", s.ShowPlayingOnGFN)
+	mShowSteamBtn := mPresenceCfg.AddSubMenuItemCheckbox(i18n.T("config_show_steam_button", "Show 'View on Steam' button"), "", s.ShowSteamButton)
+	mDetectBrowser := mPresenceCfg.AddSubMenuItemCheckbox(i18n.T("config_detect_browser_gfn", "Detect GeForce NOW in Browser / PWA"), "", s.DetectBrowserGFN)
+	mHistory := mPresenceCfg.AddSubMenuItemCheckbox(i18n.T("config_enable_history", "Enable Game History (30-day log)"), "", s.EnableGameHistory)
+	mInterval = mPresenceCfg.AddSubMenuItem(fmt.Sprintf(i18n.T("tray_polling_interval", "Interval: %ds"), s.PollingInterval), "")
+	mTestRPC := mPresenceCfg.AddSubMenuItem(i18n.T("tray_test_presence", "Test Discord Presence"), "")
 
-	mOpenConfig := mConfig.AddSubMenuItem(i18n.T("tray_open_config_dir", "Open Configuration Folder"), "")
+	// 2. Startup & Launch
+	mStartupCfg := mConfig.AddSubMenuItem(i18n.T("tray_cfg_startup", "Startup & Launch"), "")
+	mAutoStart := mStartupCfg.AddSubMenuItemCheckbox(i18n.T("tray_auto_start", "Auto-start on Login"), "", isAutoStartEnabled())
+	mStartGFN := mStartupCfg.AddSubMenuItemCheckbox(i18n.T("config_start_gfn", "Start GeForce NOW on launch"), "", s.StartGFNOnLaunch)
+	mStartDisc := mStartupCfg.AddSubMenuItemCheckbox(i18n.T("config_start_discord", "Start Discord on launch"), "", s.StartDiscordOnLaunch)
+	mDelay = mStartupCfg.AddSubMenuItem(fmt.Sprintf(i18n.T("tray_startup_delay", "Delay: %ds"), s.StartupDelay), "")
+	mBetaUpdates := mStartupCfg.AddSubMenuItemCheckbox(i18n.T("config_beta_updates", "Include Pre-release Updates (Beta)"), "", updater.IsBetaChannel(s.UpdateChannel))
 
-	mColors := mConfig.AddSubMenuItem(i18n.T("tray_custom_colors", "Custom Status Colors"), "")
-	mPlayCol := mColors.AddSubMenuItem(i18n.T("tray_color_playing", "Playing Color..."), "")
-	mWaitCol := mColors.AddSubMenuItem(i18n.T("tray_color_waiting", "Idle Color..."), "")
-	mErrCol := mColors.AddSubMenuItem(i18n.T("tray_color_error", "Error Color..."), "")
-
-	mAutoStart := mConfig.AddSubMenuItemCheckbox(i18n.T("tray_auto_start", "Auto-start on Login"), "", isAutoStartEnabled())
-	mHistory := mConfig.AddSubMenuItemCheckbox(i18n.T("config_enable_history", "Enable Game History (30-day log)"), "", configMgr.GetSettings().EnableGameHistory)
-	mShowGFNStatus := mConfig.AddSubMenuItemCheckbox(i18n.T("config_show_gfn_status", "Show 'Playing on GeForce NOW' status"), "", configMgr.GetSettings().ShowPlayingOnGFN)
-	mShowSteamBtn := mConfig.AddSubMenuItemCheckbox(i18n.T("config_show_steam_button", "Show 'View on Steam' button"), "", configMgr.GetSettings().ShowSteamButton)
-	mDetectBrowser := mConfig.AddSubMenuItemCheckbox(i18n.T("config_detect_browser_gfn", "Detect GeForce NOW in Browser / PWA"), "", configMgr.GetSettings().DetectBrowserGFN)
-	mBetaUpdates := mConfig.AddSubMenuItemCheckbox(i18n.T("config_beta_updates", "Include Pre-release Updates (Beta)"), "", updater.IsBetaChannel(s.UpdateChannel))
-
+	// 3. Discord Client
 	mDiscordClient := mConfig.AddSubMenuItem(i18n.T("tray_discord_client", "Discord Client"), "")
 	currClient := strings.ToLower(strings.TrimSpace(s.DiscordClient))
 	if currClient == "" {
@@ -239,6 +246,7 @@ func onReady() {
 		}(item, clientID)
 	}
 
+	// 4. GeForce NOW Client
 	mGFNClient := mConfig.AddSubMenuItem(i18n.T("tray_gfn_client", "GeForce NOW Client"), "")
 	currGFN := strings.ToLower(strings.TrimSpace(s.GFNClient))
 	if currGFN == "" {
@@ -275,6 +283,46 @@ func onReady() {
 		}(item, gfnID)
 	}
 
+	// 5. Custom Status Colors
+	mColors := mConfig.AddSubMenuItem(i18n.T("tray_custom_colors", "Custom Status Colors"), "")
+	mPlayCol := mColors.AddSubMenuItem(i18n.T("tray_color_playing", "Playing Color..."), "")
+	mWaitCol := mColors.AddSubMenuItem(i18n.T("tray_color_waiting", "Idle Color..."), "")
+	mErrCol := mColors.AddSubMenuItem(i18n.T("tray_color_error", "Error Color..."), "")
+
+	// 6. Language
+	mLanguage := mConfig.AddSubMenuItem(i18n.T("tray_language", "Language"), "")
+	currLang := s.Language
+	if currLang == "" {
+		currLang = i18n.DetectLanguageForDir("", sysLangDir)
+	}
+	langs := i18n.GetAvailableLanguages(sysLangDir)
+	type langItem struct {
+		code string
+		name string
+	}
+	var sortedLangs []langItem
+	for code, name := range langs {
+		sortedLangs = append(sortedLangs, langItem{code, name})
+	}
+	sort.Slice(sortedLangs, func(i, j int) bool {
+		return sortedLangs[i].name < sortedLangs[j].name
+	})
+	for _, l := range sortedLangs {
+		item := mLanguage.AddSubMenuItemCheckbox(l.name, "", currLang == l.code)
+		go func(menuItem *systray.MenuItem, langCode string) {
+			for range menuItem.ClickedCh {
+				if !menuItem.Checked() {
+					acts.ChangeLanguage <- langCode
+				}
+			}
+		}(item, l.code)
+	}
+
+	// 7. Open Config Folder
+	mOpenConfig := mConfig.AddSubMenuItem(i18n.T("tray_open_config_dir", "Open Configuration Folder"), "")
+
+	// ── Utilities & Footer ──
+	mLogs := systray.AddMenuItem(i18n.T("tray_open_logs", "Open Logs"), "")
 	mCheck := systray.AddMenuItem(i18n.T("tray_check_updates", "Check for Updates"), "")
 	systray.AddSeparator()
 	mVersion := systray.AddMenuItem(fmt.Sprintf(i18n.T("tray_version", "Version: %s"), appVersion), "")
@@ -289,8 +337,20 @@ func onReady() {
 				if input != "" {
 					acts.OverrideChan <- input
 				}
+			case <-mFixTitle.ClickedCh:
+				currentGameMu.RLock()
+				cur := currentGameName
+				currentGameMu.RUnlock()
+				input := promptForString(i18n.T("fix_game_title_prompt", "Enter the corrected game title (saved permanently):"), cur)
+				if input != "" {
+					acts.FixGameTitle <- input
+				}
+			case <-mHideGame.ClickedCh:
+				acts.HideCurrentGame <- struct{}{}
 			case <-mClear.ClickedCh:
 				acts.OverrideChan <- ""
+			case <-mTestRPC.ClickedCh:
+				acts.TestPresence <- struct{}{}
 			case <-mPause.ClickedCh:
 				val := !mPause.Checked()
 				if val {
@@ -482,7 +542,6 @@ func isAutoStartEnabled() bool {
 }
 
 func promptForString(prompt string, defaultVal string) string {
-	// Try zenity
 	args := []string{"--entry", "--text", prompt}
 	if defaultVal != "" {
 		args = append(args, "--entry-text", defaultVal)
@@ -491,7 +550,6 @@ func promptForString(prompt string, defaultVal string) string {
 	if err == nil {
 		return strings.TrimSpace(string(out))
 	}
-	// Try kdialog
 	out, err = exec.Command("kdialog", "--inputbox", prompt, defaultVal).Output()
 	if err == nil {
 		return strings.TrimSpace(string(out))

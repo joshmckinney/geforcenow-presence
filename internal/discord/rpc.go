@@ -52,10 +52,11 @@ func parseIPCError(data []byte) error {
 
 // RPC is a Discord Rich Presence IPC client.
 type RPC struct {
-	mu       sync.Mutex
-	conn     net.Conn
-	clientID string
-	nonce    int
+	mu         sync.Mutex
+	conn       net.Conn
+	clientID   string
+	socketPath string
+	nonce      int
 }
 
 // NewRPC creates a new Discord RPC client.
@@ -83,6 +84,7 @@ func (r *RPC) Connect() error {
 			lastErr = err
 			continue
 		}
+		r.socketPath = socketPath
 		log.Printf("✅ Connected to Discord RPC via %s (client_id=%s)", socketPath, r.clientID)
 		return nil
 	}
@@ -203,8 +205,16 @@ func (r *RPC) Close() {
 	if r.conn != nil {
 		_ = r.conn.Close()
 		r.conn = nil
+		r.socketPath = ""
 		log.Println("🔴 Discord RPC connection closed")
 	}
+}
+
+// SocketPath returns the currently connected Discord IPC socket path, if any.
+func (r *RPC) SocketPath() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.socketPath
 }
 
 // IsConnected returns true if the RPC client is connected.

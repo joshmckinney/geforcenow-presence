@@ -61,5 +61,17 @@
     "tray_gfn_client_browser": "Browser (play.geforcenow.com)",
     "tray_gfn_client_pwa": "Browser-PWA",
     "presence_view_on_steam": "Bekijken op Steam",
-    "config_beta_updates": "Voorlopige updates opnemen (Beta)"
+    "config_beta_updates": "Voorlopige updates opnemen (Beta)",
+    "presence_view_on_gog": "Bekijk op GOG",
+    "tray_hide_current_game": "Dit spel verbergen",
+    "tray_fix_game_title": "Speltitel / hoes corrigeren...",
+    "tray_test_presence": "Discord Presence testen",
+    "tray_cfg_presence": "Presence en detectie",
+    "tray_cfg_startup": "Opstarten en lanceren",
+    "fix_game_title_prompt": "Voer de gecorrigeerde speltitel in (permanent opgeslagen):",
+    "test_presence_details": "GeForce NOW Presence-test",
+    "test_presence_ok": "Discord / Vesktop RPC verbonden (%s)",
+    "test_presence_failed": "Discord / Vesktop RPC-test mislukt: %s",
+    "game_hidden_notice": "%s verborgen voor Discord Presence",
+    "game_override_saved": "Titeloverschrijving opgeslagen: %s → %s"
 }

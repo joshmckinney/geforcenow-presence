@@ -61,5 +61,17 @@
     "tray_gfn_client_browser": "Navegador (play.geforcenow.com)",
     "tray_gfn_client_pwa": "PWA do navegador",
     "presence_view_on_steam": "Ver no Steam",
-    "config_beta_updates": "Incluir atualizações de pré-lançamento (Beta)"
+    "config_beta_updates": "Incluir atualizações de pré-lançamento (Beta)",
+    "presence_view_on_gog": "Ver no GOG",
+    "tray_hide_current_game": "Ocultar este jogo",
+    "tray_fix_game_title": "Corrigir título / capa...",
+    "tray_test_presence": "Testar Discord Presence",
+    "tray_cfg_presence": "Presence e deteção",
+    "tray_cfg_startup": "Arranque e lançamento",
+    "fix_game_title_prompt": "Introduza o título corrigido do jogo (guardado permanentemente):",
+    "test_presence_details": "Teste de GeForce NOW Presence",
+    "test_presence_ok": "Discord / Vesktop RPC ligado (%s)",
+    "test_presence_failed": "Falha no teste Discord / Vesktop RPC: %s",
+    "game_hidden_notice": "%s ocultado do Discord Presence",
+    "game_override_saved": "Substituição de título guardada: %s → %s"
 }

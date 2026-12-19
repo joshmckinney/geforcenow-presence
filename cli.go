@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
 	"github.com/joshmckinney/geforcenow-presence/internal/dbussvc"
@@ -93,6 +94,8 @@ func maybeRunCLI(args []string) (bool, int) {
 		}
 		fmt.Println("Cleared manual game override.")
 		return true, 0
+	case "test":
+		return true, runCLITest()
 	case "doctor":
 		return true, runCLIDoctor()
 	case "update":
@@ -128,6 +131,7 @@ Commands:
   toggle                    Toggle pause state
   force <game name>         Force a specific game name on Discord
   clear                     Clear manual game override
+  test                      Verify Discord / Vesktop Rich Presence IPC connectivity
   update [--check] [--beta|--stable]
                             Check for or install the latest verified release
   doctor                    Run local environment & IPC diagnostics
@@ -435,6 +439,39 @@ func runCLIUpdate(args []string) int {
 			}
 		}
 	}
+	return 0
+}
+
+func runCLITest() int {
+	configDir, _, _ := getPaths()
+	settings := loadSettingsReadOnly(configDir)
+	clientID := strings.TrimSpace(settings.CustomClientID)
+	if clientID == "" {
+		clientID = "1095416975028650046"
+	}
+
+	rpc := discord.NewRPC(clientID)
+	if err := rpc.Connect(); err != nil {
+		fmt.Fprintf(os.Stderr, "❌ Discord / Vesktop RPC connection failed: %v\n", err)
+		return 1
+	}
+	defer rpc.Close()
+
+	sock := rpc.SocketPath()
+	act := &discord.Activity{
+		Details:    "GeForce NOW Presence Test",
+		State:      "Testing Discord / Vesktop IPC",
+		LargeImage: "geforce_now",
+		LargeText:  "GeForce NOW",
+		StartTime:  time.Now().Unix(),
+	}
+	if err := rpc.SetActivity(os.Getpid(), act); err != nil {
+		fmt.Fprintf(os.Stderr, "❌ SET_ACTIVITY failed on %s: %v\n", sock, err)
+		return 1
+	}
+	fmt.Printf("✅ Discord / Vesktop RPC connected via %s (holding test status for 5s...)\n", sock)
+	time.Sleep(5 * time.Second)
+	_ = rpc.ClearActivity(os.Getpid())
 	return 0
 }
 
