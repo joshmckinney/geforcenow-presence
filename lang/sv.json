@@ -73,5 +73,22 @@
     "test_presence_ok": "Discord / Vesktop RPC ansluten (%s)",
     "test_presence_failed": "Discord / Vesktop RPC-test misslyckades: %s",
     "game_hidden_notice": "Dolde %s från Discord Presence",
-    "game_override_saved": "Sparade titelersättning: %s → %s"
+    "game_override_saved": "Sparade titelersättning: %s → %s",
+    "tray_gaming_mode": "Spelläge",
+    "config_inhibit_idle": "Förhindra skärmlås under spel",
+    "config_auto_pause_media": "Pausa musik automatiskt under spel",
+    "config_perf_power": "Prestanda-energiprofil",
+    "tray_gamepad_shortcuts": "Handkontrollgenvägar",
+    "tray_gamepad_bindings": "Knappbindningar",
+    "tray_gamepad_modifier": "Modifierare: %s",
+    "tray_gamepad_comms": "Quick-Comms: %s",
+    "tray_gamepad_mute": "Mikrofon av/på: %s",
+    "tray_gamepad_pause": "Pausa Presence: %s",
+    "tray_gamepad_reset": "Återställ standard",
+    "tray_gamepad_disabled": "Inaktiverad",
+    "osd_mic_muted": "Mikrofon avstängd",
+    "osd_mic_unmuted": "Mikrofon aktiv",
+    "osd_presence_paused": "Discord Presence pausad",
+    "osd_presence_resumed": "Discord Presence återupptagen",
+    "tray_updates": "Uppdateringar"
 }

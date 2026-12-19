@@ -7,17 +7,20 @@ Thanks for your interest in contributing to **GeForce NOW Rich Presence**! Bug r
 ```text
 geforcenow-presence/
 ├── main.go                           # Entry point, daemon loop, embedded locales, signal/lock handling
-├── cli.go                            # CLI subcommands (status, pause/resume/toggle, force/clear, test, update, doctor)
+├── cli.go                            # CLI subcommands (status, comms, mute, pause/resume/toggle, force/clear, test, update, doctor)
 ├── Makefile                          # Build, install, uninstall, and packaging targets
 ├── go.mod                            # Go module (systray, godbus/dbus, ProtonMail/go-crypto)
 ├── nfpm.yaml                         # DEB/RPM package definitions
 ├── build/package/                    # Systemd service, desktop entry, .repo template, package scripts
 ├── scripts/build-pkg-repos.sh        # Signed RPM (createrepo_c) and APT (InRelease) repository generator
 ├── internal/
+│   ├── comms/                        # Quick-Comms compositor switcher, Wayland OSD, PipeWire/PulseAudio mic mute
 │   ├── config/                       # Persistent app settings (app_settings.json)
 │   ├── dbussvc/                      # Session D-Bus control service, client helpers, and StatusChanged signal
 │   ├── detector/                     # Native + Browser/PWA detection & event-driven watchers (GNOME, Niri, Hyprland, Sway, KDE KWin, X11)
 │   ├── discord/                      # Discord IPC client, dynamic socket discovery, apps cache (v2 with icons)
+│   ├── gamemode/                     # Gaming Mode automation (idle inhibit, MPRIS auto-pause, power profiles, hooks)
+│   ├── gamepad/                      # Pure-Go Linux evdev controller chord listener with custom bindings
 │   ├── gog/                          # GOG cover art & store URL fallback lookup
 │   ├── i18n/                         # POSIX/BCP-47 locale detection, embedded fallback loader, parity tests
 │   ├── launcher/                     # Configurable GFN/Discord launcher, /proc detection, UID-scoped dummy proc

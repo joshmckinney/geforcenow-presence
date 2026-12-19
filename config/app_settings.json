@@ -9,5 +9,16 @@
     "show_playing_on_gfn": true,
     "detect_browser_gfn": true,
     "show_steam_button": true,
-    "update_channel": "stable"
+    "update_channel": "stable",
+    "inhibit_idle_on_game": true,
+    "auto_pause_media": false,
+    "auto_resume_media": true,
+    "performance_power_profile": false,
+    "enable_gamepad_chords": true,
+    "gamepad_bindings": {
+        "modifier": "guide",
+        "quick_comms": "lb",
+        "mic_mute": "rb",
+        "toggle_pause": "select"
+    }
 }

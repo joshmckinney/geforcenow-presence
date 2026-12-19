@@ -73,5 +73,22 @@
     "test_presence_ok": "Discord / Vesktop RPC 接続成功 (%s)",
     "test_presence_failed": "Discord / Vesktop RPC テスト失敗: %s",
     "game_hidden_notice": "%s をDiscordプレゼンスから非表示にしました",
-    "game_override_saved": "タイトル上書きを保存しました: %s → %s"
+    "game_override_saved": "タイトル上書きを保存しました: %s → %s",
+    "tray_gaming_mode": "ゲーミングモード",
+    "config_inhibit_idle": "プレイ中は画面ロックを防止",
+    "config_auto_pause_media": "プレイ開始時に音楽を自動一時停止",
+    "config_perf_power": "パフォーマンス電源プロファイル",
+    "tray_gamepad_shortcuts": "ゲームパッドショートカット",
+    "tray_gamepad_bindings": "ゲームパッド割り当て",
+    "tray_gamepad_modifier": "修飾ボタン: %s",
+    "tray_gamepad_comms": "クイック通話切替: %s",
+    "tray_gamepad_mute": "マイクミュート: %s",
+    "tray_gamepad_pause": "プレゼンス一時停止: %s",
+    "tray_gamepad_reset": "デフォルトに戻す",
+    "tray_gamepad_disabled": "無効",
+    "osd_mic_muted": "マイクをミュートしました",
+    "osd_mic_unmuted": "マイクが有効です",
+    "osd_presence_paused": "Discordプレゼンスを一時停止",
+    "osd_presence_resumed": "Discordプレゼンスを再開",
+    "tray_updates": "アップデート"
 }

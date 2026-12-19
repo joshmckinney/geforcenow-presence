@@ -73,5 +73,22 @@
     "test_presence_ok": "Discord / Vesktop RPC підключено (%s)",
     "test_presence_failed": "Помилка тесту Discord / Vesktop RPC: %s",
     "game_hidden_notice": "Гру %s приховано з Discord Presence",
-    "game_override_saved": "Збережено заміну назви: %s → %s"
+    "game_override_saved": "Збережено заміну назви: %s → %s",
+    "tray_gaming_mode": "Ігровий режим",
+    "config_inhibit_idle": "Запобігати блокуванню екрана під час гри",
+    "config_auto_pause_media": "Автопауза музики під час гри",
+    "config_perf_power": "Профіль живлення «Продуктивність»",
+    "tray_gamepad_shortcuts": "Комбінації геймпада",
+    "tray_gamepad_bindings": "Призначення кнопок геймпада",
+    "tray_gamepad_modifier": "Модифікатор: %s",
+    "tray_gamepad_comms": "Quick-Comms: %s",
+    "tray_gamepad_mute": "Мікрофон: %s",
+    "tray_gamepad_pause": "Пауза Presence: %s",
+    "tray_gamepad_reset": "Скинути за замовчуванням",
+    "tray_gamepad_disabled": "Вимкнено",
+    "osd_mic_muted": "Мікрофон вимкнено",
+    "osd_mic_unmuted": "Мікрофон увімкнено",
+    "osd_presence_paused": "Discord Presence призупинено",
+    "osd_presence_resumed": "Discord Presence відновлено",
+    "tray_updates": "Оновлення"
 }

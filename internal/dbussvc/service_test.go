@@ -8,6 +8,7 @@ import (
 func TestGFNServiceMethods(t *testing.T) {
 	overrideCh := make(chan string, 4)
 	paused := false
+	muted := false
 
 	svc := &GFNService{
 		overrideChan: overrideCh,
@@ -25,6 +26,13 @@ func TestGFNServiceMethods(t *testing.T) {
 			TogglePause: func() bool {
 				paused = !paused
 				return paused
+			},
+			ToggleComms: func() (string, error) {
+				return "comms", nil
+			},
+			ToggleMicMute: func() (bool, error) {
+				muted = !muted
+				return muted, nil
 			},
 		},
 	}
@@ -68,5 +76,15 @@ func TestGFNServiceMethods(t *testing.T) {
 	}
 	if next || paused {
 		t.Errorf("expected TogglePause to resume (false), got next=%v paused=%v", next, paused)
+	}
+
+	target, derr := svc.ToggleComms()
+	if derr != nil || target != "comms" {
+		t.Fatalf("ToggleComms = (%q, %v), want (comms, nil)", target, derr)
+	}
+
+	gotMuted, derr := svc.ToggleMicMute()
+	if derr != nil || !gotMuted {
+		t.Fatalf("ToggleMicMute = (%v, %v), want (true, nil)", gotMuted, derr)
 	}
 }

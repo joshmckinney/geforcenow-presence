@@ -26,6 +26,18 @@ func TestNewManager(t *testing.T) {
 	if !settings.ShowPlayingOnGFN {
 		t.Error("Expected default ShowPlayingOnGFN to be true")
 	}
+	if !settings.InhibitIdleOnGame {
+		t.Error("Expected default InhibitIdleOnGame to be true")
+	}
+	if !settings.AutoResumeMedia {
+		t.Error("Expected default AutoResumeMedia to be true")
+	}
+	if !settings.EnableGamepadChords {
+		t.Error("Expected default EnableGamepadChords to be true")
+	}
+	if settings.AutoPauseMedia || settings.PerformancePowerProfile {
+		t.Error("Expected AutoPauseMedia and PerformancePowerProfile to default to false")
+	}
 }
 
 func TestSaveAndLoadSettings(t *testing.T) {
@@ -38,6 +50,12 @@ func TestSaveAndLoadSettings(t *testing.T) {
 		StartDiscordOnLaunch: true,
 		PollingInterval:      30,
 		StartupDelay:         10,
+		GamepadBindings: GamepadBindings{
+			Modifier:    "select",
+			QuickComms:  "x",
+			MicMute:     "y",
+			TogglePause: "start",
+		},
 	}
 
 	m.SetSettings(newSettings)
@@ -78,5 +96,8 @@ func TestLoadExistingFile(t *testing.T) {
 	}
 	if !settings.ShowPlayingOnGFN {
 		t.Error("Expected legacy config without show_playing_on_gfn to default to true")
+	}
+	if !settings.InhibitIdleOnGame || !settings.EnableGamepadChords || !settings.AutoResumeMedia {
+		t.Error("Expected legacy config without new Gaming Mode keys to preserve safe defaults")
 	}
 }

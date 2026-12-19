@@ -11,6 +11,7 @@ import (
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
 	"github.com/joshmckinney/geforcenow-presence/internal/detector"
 	"github.com/joshmckinney/geforcenow-presence/internal/discord"
+	"github.com/joshmckinney/geforcenow-presence/internal/gamemode"
 	"github.com/joshmckinney/geforcenow-presence/internal/i18n"
 	"github.com/joshmckinney/geforcenow-presence/internal/launcher"
 	"github.com/joshmckinney/geforcenow-presence/internal/metadata"
@@ -37,6 +38,7 @@ type Manager struct {
 	detector         *detector.Detector
 	appsCache        *discord.AppsCache
 	launcher         *launcher.DummyLauncher
+	gameMode         *gamemode.Controller
 	rpc              *discord.RPC
 	interval         time.Duration
 	lastGame         string
@@ -130,7 +132,27 @@ func New(configMgr *config.Manager, det *detector.Detector, appsCache *discord.A
 		detector:  det,
 		appsCache: appsCache,
 		launcher:  launcher.NewDummyLauncher(),
+		gameMode:  gamemode.New(),
 		interval:  interval,
+	}
+}
+
+// SyncGameMode updates live Gaming Rig Mode settings while a game is currently running.
+func (m *Manager) SyncGameMode() {
+	if m.gameMode == nil || m.configMgr == nil {
+		return
+	}
+	m.gameMode.SyncConfig(toGameModeConfig(m.configMgr.GetSettings()))
+}
+
+func toGameModeConfig(s config.AppSettings) gamemode.Config {
+	return gamemode.Config{
+		InhibitIdle:             s.InhibitIdleOnGame,
+		AutoPauseMedia:          s.AutoPauseMedia,
+		AutoResumeMedia:         s.AutoResumeMedia,
+		PerformancePowerProfile: s.PerformancePowerProfile,
+		OnGameStartCommand:      s.OnGameStartCommand,
+		OnGameStopCommand:       s.OnGameStopCommand,
 	}
 }
 
@@ -277,6 +299,9 @@ func (m *Manager) check() {
 			m.buttonsRejected = false
 			m.mu.Unlock()
 		}
+		if m.gameMode != nil {
+			m.gameMode.Deactivate(toGameModeConfig(m.configMgr.GetSettings()))
+		}
 		m.updateState("paused", "")
 		m.logOnce("⏸️ Presence is paused")
 		return
@@ -284,6 +309,7 @@ func (m *Manager) check() {
 
 	// Single-pass GFN running + active game detection (supports native Flatpak & Browser/PWA)
 	gfnRunning, detectedGame := m.detector.DetectState()
+	settings := m.configMgr.GetSettings()
 
 	if !gfnRunning {
 		if m.lastGame != "" {
@@ -300,6 +326,9 @@ func (m *Manager) check() {
 			m.buttonsRejected = false
 			m.mu.Unlock()
 		}
+		if m.gameMode != nil {
+			m.gameMode.Deactivate(toGameModeConfig(settings))
+		}
 		m.updateState("disconnected", "")
 		m.logOnce("⚠️ GeForce NOW is not running")
 		return
@@ -311,12 +340,17 @@ func (m *Manager) check() {
 			m.rpc.Close()
 			m.rpc = nil
 		}
+		if detectedGame != "" {
+			if m.gameMode != nil {
+				m.gameMode.Activate(detectedGame, toGameModeConfig(settings))
+			}
+		} else if m.gameMode != nil {
+			m.gameMode.Deactivate(toGameModeConfig(settings))
+		}
 		m.updateState("error", "")
 		m.logOnce("⚠️ Discord / Vesktop is not running")
 		return
 	}
-
-	settings := m.configMgr.GetSettings()
 
 	// GFN is running, now check for a game
 	m.mu.Lock()
@@ -348,9 +382,19 @@ func (m *Manager) check() {
 			m.mu.Unlock()
 		}
 
+		if detectedGame == "" && m.gameMode != nil {
+			m.gameMode.Deactivate(toGameModeConfig(settings))
+		} else if detectedGame != "" && m.gameMode != nil {
+			m.gameMode.Activate(detectedGame, toGameModeConfig(settings))
+		}
+
 		m.updateState("waiting", "")
 		m.logOnce("⏳ Waiting for GeForce NOW game...")
 		return
+	}
+
+	if m.gameMode != nil {
+		m.gameMode.Activate(gameName, toGameModeConfig(settings))
 	}
 
 	gameChanged := gameName != m.lastGame
@@ -514,6 +558,9 @@ func (m *Manager) clearPresence() {
 }
 
 func (m *Manager) cleanup() {
+	if m.gameMode != nil && m.configMgr != nil {
+		m.gameMode.Deactivate(toGameModeConfig(m.configMgr.GetSettings()))
+	}
 	if m.rpc != nil {
 		m.clearPresence()
 		m.rpc.Close()

@@ -73,5 +73,22 @@
     "test_presence_ok": "Discord / Vesktop RPC 已连接 (%s)",
     "test_presence_failed": "Discord / Vesktop RPC 测试失败：%s",
     "game_hidden_notice": "已从 Discord 状态隐藏 %s",
-    "game_override_saved": "已保存标题映射：%s → %s"
+    "game_override_saved": "已保存标题映射：%s → %s",
+    "tray_gaming_mode": "游戏模式",
+    "config_inhibit_idle": "游戏时防止锁屏/息屏",
+    "config_auto_pause_media": "游戏时自动暂停音乐",
+    "config_perf_power": "性能电源模式",
+    "tray_gamepad_shortcuts": "手柄快捷键",
+    "tray_gamepad_bindings": "手柄按键映射",
+    "tray_gamepad_modifier": "组合修饰键：%s",
+    "tray_gamepad_comms": "快捷切屏：%s",
+    "tray_gamepad_mute": "麦克风静音：%s",
+    "tray_gamepad_pause": "暂停状态：%s",
+    "tray_gamepad_reset": "恢复默认",
+    "tray_gamepad_disabled": "已禁用",
+    "osd_mic_muted": "麦克风已静音",
+    "osd_mic_unmuted": "麦克风已开启",
+    "osd_presence_paused": "Discord 状态已暂停",
+    "osd_presence_resumed": "Discord 状态已恢复",
+    "tray_updates": "更新"
 }
