@@ -60,5 +60,6 @@
     "tray_gfn_client_flatpak": "官方 Flatpak",
     "tray_gfn_client_browser": "瀏覽器 (play.geforcenow.com)",
     "tray_gfn_client_pwa": "瀏覽器 PWA",
-    "presence_view_on_steam": "在 Steam 上檢視"
+    "presence_view_on_steam": "在 Steam 上檢視",
+    "config_beta_updates": "包含預發行更新 (Beta)"
 }

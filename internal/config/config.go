@@ -25,6 +25,7 @@ type AppSettings struct {
 	CustomClientID       string            `json:"custom_client_id,omitempty"`
 	DetectBrowserGFN     bool              `json:"detect_browser_gfn"`
 	ShowSteamButton      bool              `json:"show_steam_button"`
+	UpdateChannel        string            `json:"update_channel,omitempty"`
 	IgnoredGames         []string          `json:"ignored_games,omitempty"`
 	GameOverrides        map[string]string `json:"game_overrides,omitempty"`
 	StatusColors         map[string]string `json:"status_colors"`

@@ -60,5 +60,6 @@
     "tray_gfn_client_flatpak": "Official Flatpak",
     "tray_gfn_client_browser": "Browser (play.geforcenow.com)",
     "tray_gfn_client_pwa": "Browser PWA",
-    "presence_view_on_steam": "View on Steam"
+    "presence_view_on_steam": "View on Steam",
+    "config_beta_updates": "Include Pre-release Updates (Beta)"
 }

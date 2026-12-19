@@ -34,6 +34,11 @@ func TestIsNewer(t *testing.T) {
 		{"equal prerelease versions", "1.0.0-rc1", "1.0.0-rc1", false},
 		{"downgrade stable to older", "1.0.0", "0.4.1-beta", false},
 		{"stable to prerelease same base", "1.0.0", "1.0.0-rc1", false},
+		{"stable 1.2.1 to 1.3.0-rc.1", "1.2.1", "1.3.0-rc.1", true},
+		{"rc.1 to rc.2", "1.3.0-rc.1", "1.3.0-rc.2", true},
+		{"rc.2 to rc.10 numeric", "1.3.0-rc.2", "1.3.0-rc.10", true},
+		{"rc.10 to rc.2 no downgrade", "1.3.0-rc.10", "1.3.0-rc.2", false},
+		{"rc.1 to stable 1.3.0", "1.3.0-rc.1", "1.3.0", true},
 		{"empty latest", "0.4.1-beta", "", false},
 	}
 
@@ -43,6 +48,39 @@ func TestIsNewer(t *testing.T) {
 				t.Errorf("isNewer(%q, %q) = %v, want %v", tt.current, tt.latest, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestSelectLatestReleaseAndChannels(t *testing.T) {
+	if NormalizeChannel("beta") != ChannelBeta || !IsBetaChannel("BETA") || !IsBetaChannel("rc") {
+		t.Fatal("expected beta channel normalization to match beta/rc")
+	}
+	if NormalizeChannel("") != ChannelStable || IsBetaChannel("stable") {
+		t.Fatal("expected empty/stable to normalize to stable")
+	}
+
+	releases := []ReleaseInfo{
+		{TagName: "v1.3.0-rc.2", Prerelease: true, Draft: true}, // draft ignored
+		{TagName: "v1.2.2", Prerelease: false},                  // latest stable
+		{TagName: "v1.3.0-rc.1", Prerelease: true},              // newer prerelease
+		{TagName: "v1.2.1", Prerelease: false},                  // older stable
+	}
+
+	stable := selectLatestRelease(releases, false)
+	if stable == nil || stable.TagName != "v1.2.2" {
+		t.Fatalf("stable channel selected %+v, want v1.2.2", stable)
+	}
+
+	beta := selectLatestRelease(releases, true)
+	if beta == nil || beta.TagName != "v1.3.0-rc.1" {
+		t.Fatalf("beta channel selected %+v, want v1.3.0-rc.1", beta)
+	}
+
+	// Once v1.3.0 stable ships, beta channel picks v1.3.0 over v1.3.0-rc.1
+	releases = append(releases, ReleaseInfo{TagName: "v1.3.0", Prerelease: false})
+	betaAfterStable := selectLatestRelease(releases, true)
+	if betaAfterStable == nil || betaAfterStable.TagName != "v1.3.0" {
+		t.Fatalf("beta channel after stable selected %+v, want v1.3.0", betaAfterStable)
 	}
 }
 
@@ -189,6 +227,9 @@ func TestValidateAssetMatchesReleaseTag(t *testing.T) {
 		{"geforcenow-presence-1.2.0-1.x86_64.rpm", "v1.2.0", InstallRPM},
 		{"geforcenow-presence_1.2.0.beta_amd64.deb", "v1.2.0-beta", InstallDEB},
 		{"geforcenow-presence-1.2.0.beta-1.x86_64.rpm", "v1.2.0-beta", InstallRPM},
+		{"geforcenow-presence-linux-amd64-v1.3.0-rc.1.tar.gz", "v1.3.0-rc.1", InstallLocal},
+		{"geforcenow-presence_1.3.0.rc.1_amd64.deb", "v1.3.0-rc.1", InstallDEB},
+		{"geforcenow-presence-1.3.0.rc.1-1.x86_64.rpm", "v1.3.0-rc.1", InstallRPM},
 	}
 	for _, tt := range valid {
 		if err := validateAssetMatchesReleaseTag(tt.asset, tt.tag, tt.method); err != nil {

@@ -13,6 +13,7 @@ import (
 	"github.com/getlantern/systray"
 	"github.com/joshmckinney/geforcenow-presence/internal/config"
 	"github.com/joshmckinney/geforcenow-presence/internal/i18n"
+	"github.com/joshmckinney/geforcenow-presence/internal/updater"
 )
 
 // Actions represents the tray actions sent back to main
@@ -29,6 +30,7 @@ type Actions struct {
 	ToggleShowGFNStatus chan bool
 	ToggleBrowserGFN    chan bool
 	ToggleSteamButton   chan bool
+	ToggleBetaUpdates   chan bool
 	TogglePause         chan bool
 	SetDiscordClient    chan string
 	SetGFNClient        chan string
@@ -66,6 +68,7 @@ func StartTray(mgr *config.Manager, langDir, version string) Actions {
 		ToggleShowGFNStatus: make(chan bool, 1),
 		ToggleBrowserGFN:    make(chan bool, 1),
 		ToggleSteamButton:   make(chan bool, 1),
+		ToggleBetaUpdates:   make(chan bool, 1),
 		TogglePause:         make(chan bool, 1),
 		SetDiscordClient:    make(chan string, 1),
 		SetGFNClient:        make(chan string, 1),
@@ -198,6 +201,7 @@ func onReady() {
 	mShowGFNStatus := mConfig.AddSubMenuItemCheckbox(i18n.T("config_show_gfn_status", "Show 'Playing on GeForce NOW' status"), "", configMgr.GetSettings().ShowPlayingOnGFN)
 	mShowSteamBtn := mConfig.AddSubMenuItemCheckbox(i18n.T("config_show_steam_button", "Show 'View on Steam' button"), "", configMgr.GetSettings().ShowSteamButton)
 	mDetectBrowser := mConfig.AddSubMenuItemCheckbox(i18n.T("config_detect_browser_gfn", "Detect GeForce NOW in Browser / PWA"), "", configMgr.GetSettings().DetectBrowserGFN)
+	mBetaUpdates := mConfig.AddSubMenuItemCheckbox(i18n.T("config_beta_updates", "Include Pre-release Updates (Beta)"), "", updater.IsBetaChannel(s.UpdateChannel))
 
 	mDiscordClient := mConfig.AddSubMenuItem(i18n.T("tray_discord_client", "Discord Client"), "")
 	currClient := strings.ToLower(strings.TrimSpace(s.DiscordClient))
@@ -367,6 +371,14 @@ func onReady() {
 					mDetectBrowser.Uncheck()
 				}
 				acts.ToggleBrowserGFN <- val
+			case <-mBetaUpdates.ClickedCh:
+				val := !mBetaUpdates.Checked()
+				if val {
+					mBetaUpdates.Check()
+				} else {
+					mBetaUpdates.Uncheck()
+				}
+				acts.ToggleBetaUpdates <- val
 			case <-mUpdate.ClickedCh:
 				acts.UpdateClicked <- struct{}{}
 			case <-mPlayCol.ClickedCh:
@@ -400,6 +412,13 @@ func ShowUpdateAvailable(tagName string) {
 	if mUpdate != nil {
 		mUpdate.SetTitle(fmt.Sprintf(i18n.T("tray_update_to", "Update Available: %s"), tagName))
 		mUpdate.Show()
+	}
+}
+
+// HideUpdateAvailable hides the update menu item (for example when switching update channels).
+func HideUpdateAvailable() {
+	if mUpdate != nil {
+		mUpdate.Hide()
 	}
 }
 
