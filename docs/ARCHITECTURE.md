@@ -35,10 +35,10 @@ When an event-driven watcher is active, window changes trigger a debounced immed
 GeForce NOW window titles include localized wrappers (`" on GeForce NOW"`, `" auf GeForce NOW"`, `" sur GeForce NOW"`, `"GeForce NOW で ..."`, etc.) and trademark symbols (`®`, `™`). `cleanTitle()` strips localized prepositions/prefixes and symbols to produce a clean game name (e.g., `Example Game`), then applies any persistent `"game_overrides"` and `"ignored_games"` filters from `app_settings.json`.
 
 ### 4. Cover Art & Metadata Pipeline
-Artwork and store links are resolved without requiring developer keys or OAuth, backed by a 14-day persistent disk cache (`$XDG_STATE_HOME/geforcenow-presence/art_cache.json`):
+Artwork and store links are resolved without requiring developer keys or OAuth, backed by a 14-day persistent disk cache (`$XDG_STATE_HOME/geforcenow-presence/art_cache.json`) with live invalidation when saving title overrides from the tray:
 1. **Disk Cache**: Instant offline-capable lookup for previously played titles.
-2. **Steam Store Search** (`https://store.steampowered.com/api/storesearch/`): Returns `header.jpg` plus the Steam Store URL for the optional **"View on Steam"** Discord RPC button.
-3. **GOG Fallback** (`https://embed.gog.com/games/ajax/filtered`): Used when Steam returns no accurate match.
+2. **Steam Store Search** (`https://store.steampowered.com/api/storesearch/`): Prefers Steam's `library_600x900.jpg` box art (falling back to `header.jpg`) plus the Steam Store URL for the **"View on Steam"** Discord RPC button.
+3. **GOG Fallback** (`https://embed.gog.com/games/ajax/filtered`): Returns cover art plus the GOG Store URL for the **"View on GOG"** Discord RPC button when Steam returns no accurate match.
 4. **Discord Native App Icon Fallback**: Uses `icon` / `cover_image` CDN URLs from Discord's detectable applications list for non-Steam/GOG exclusives (such as titles on other third-party storefronts).
 
 ### 5. Discord IPC & Multi-Client Support

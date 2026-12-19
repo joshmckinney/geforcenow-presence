@@ -7,7 +7,7 @@ Thanks for your interest in contributing to **GeForce NOW Rich Presence**! Bug r
 ```text
 geforcenow-presence/
 ├── main.go                           # Entry point, daemon loop, embedded locales, signal/lock handling
-├── cli.go                            # CLI subcommands (status, pause/resume/toggle, force/clear, update, doctor)
+├── cli.go                            # CLI subcommands (status, pause/resume/toggle, force/clear, test, update, doctor)
 ├── Makefile                          # Build, install, uninstall, and packaging targets
 ├── go.mod                            # Go module (systray, godbus/dbus, ProtonMail/go-crypto)
 ├── nfpm.yaml                         # DEB/RPM package definitions
@@ -18,7 +18,7 @@ geforcenow-presence/
 │   ├── dbussvc/                      # Session D-Bus control service, client helpers, and StatusChanged signal
 │   ├── detector/                     # Native + Browser/PWA detection & event-driven watchers (GNOME, Niri, Hyprland, Sway, KDE KWin, X11)
 │   ├── discord/                      # Discord IPC client, dynamic socket discovery, apps cache (v2 with icons)
-│   ├── gog/                          # GOG cover art fallback lookup
+│   ├── gog/                          # GOG cover art & store URL fallback lookup
 │   ├── i18n/                         # POSIX/BCP-47 locale detection, embedded fallback loader, parity tests
 │   ├── launcher/                     # Configurable GFN/Discord launcher, /proc detection, UID-scoped dummy proc
 │   ├── metadata/                     # Art pipeline (14-day disk cache -> Steam -> GOG -> Discord native icons)
@@ -70,5 +70,5 @@ Browser and PWA detection is built in for Chrome, Chromium, Brave, Edge, Firefox
 ## Game Overrides & Filing Bug Reports
 
 - **Temporary override**: Right-click the tray icon → **Force Game Name...** (or run `geforcenow-presence force "<Game>"`).
-- **Permanent override**: Add `"game_overrides": { "Detected Title": "Clean Name" }` to `~/.config/geforcenow-presence/app_settings.json`.
+- **Permanent override**: Right-click the tray icon → **Fix Game Title / Artwork...** while playing, or add `"game_overrides": { "Detected Title": "Clean Name" }` to `~/.config/geforcenow-presence/app_settings.json`.
 - **Reporting bugs**: Please use the GitHub Bug Report template and paste the output of `geforcenow-presence doctor`.

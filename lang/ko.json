@@ -61,5 +61,17 @@
     "tray_gfn_client_browser": "브라우저 (play.geforcenow.com)",
     "tray_gfn_client_pwa": "브라우저 PWA",
     "presence_view_on_steam": "Steam에서 보기",
-    "config_beta_updates": "시험판 업데이트 포함 (Beta)"
+    "config_beta_updates": "시험판 업데이트 포함 (Beta)",
+    "presence_view_on_gog": "GOG에서 보기",
+    "tray_hide_current_game": "이 게임 숨기기",
+    "tray_fix_game_title": "게임 제목 / 아트워크 수정...",
+    "tray_test_presence": "Discord 상태 테스트",
+    "tray_cfg_presence": "상태 및 감지",
+    "tray_cfg_startup": "시작 및 실행",
+    "fix_game_title_prompt": "수정할 게임 제목을 입력하세요 (영구 저장):",
+    "test_presence_details": "GeForce NOW Presence 테스트",
+    "test_presence_ok": "Discord / Vesktop RPC 연결됨 (%s)",
+    "test_presence_failed": "Discord / Vesktop RPC 테스트 실패: %s",
+    "game_hidden_notice": "Discord 상태에서 %s 숨김",
+    "game_override_saved": "제목 재정의 저장됨: %s → %s"
 }

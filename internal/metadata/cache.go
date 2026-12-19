@@ -36,6 +36,33 @@ func InitCache(cachePath string) {
 	defaultCache.init(cachePath)
 }
 
+// Invalidate removes a cached artwork entry so the next Resolve fetches fresh metadata.
+func Invalidate(gameName string) {
+	defaultCache.invalidate(gameName)
+}
+
+func (c *artCache) invalidate(gameName string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.entries == nil {
+		return
+	}
+	key := cacheKey(gameName)
+	if _, exists := c.entries[key]; !exists {
+		return
+	}
+	delete(c.entries, key)
+
+	if c.path == "" {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(c.path), 0755)
+	if data, err := json.MarshalIndent(c.entries, "", "  "); err == nil {
+		_ = os.WriteFile(c.path, data, 0644)
+	}
+}
+
 func (c *artCache) init(cachePath string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

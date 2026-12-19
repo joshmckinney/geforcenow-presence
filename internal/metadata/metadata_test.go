@@ -54,3 +54,22 @@ func TestArtCacheExpiration(t *testing.T) {
 		t.Fatal("expected expired cache miss")
 	}
 }
+
+func TestArtCacheInvalidate(t *testing.T) {
+	cacheFile := filepath.Join(t.TempDir(), "art_cache.json")
+	InitCache(cacheFile)
+	t.Cleanup(func() { InitCache("") })
+
+	defaultCache.set("Stale Game", GameMetadata{
+		ImageURL: "https://example.com/old.jpg",
+		Source:   "steam",
+	})
+	if _, ok := defaultCache.get("Stale Game"); !ok {
+		t.Fatal("expected cache hit before invalidation")
+	}
+
+	Invalidate("Stale Game")
+	if _, ok := defaultCache.get("Stale Game"); ok {
+		t.Fatal("expected cache miss after invalidation")
+	}
+}

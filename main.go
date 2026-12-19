@@ -123,6 +123,13 @@ func main() {
 	intervalChan := make(chan time.Duration, 4)
 	refreshChan := make(chan struct{}, 4)
 
+	triggerRefresh := func() {
+		select {
+		case refreshChan <- struct{}{}:
+		default:
+		}
+	}
+
 	dbusSvc, err := dbussvc.StartDBusService(dbussvc.Handlers{
 		GetStatus: func() dbussvc.Status {
 			snap := pm.Snapshot()
@@ -184,6 +191,74 @@ func main() {
 				globalOverrideChan <- override
 			case override := <-dbusChan:
 				globalOverrideChan <- override
+			case <-uiActs.HideCurrentGame:
+				snap := pm.Snapshot()
+				target := strings.TrimSpace(snap.Game)
+				if target == "" {
+					target = strings.TrimSpace(pm.DetectedGame())
+				}
+				if target != "" {
+					s := configMgr.GetSettings()
+					already := false
+					for _, g := range s.IgnoredGames {
+						if strings.EqualFold(strings.TrimSpace(g), target) {
+							already = true
+							break
+						}
+					}
+					if !already {
+						s.IgnoredGames = append(s.IgnoredGames, target)
+						configMgr.SetSettings(s)
+					}
+					if snap.Override != "" {
+						globalOverrideChan <- ""
+					}
+					triggerRefresh()
+					log.Printf("🙈 Added %q to ignored_games via tray", target)
+					ui.ShowMessage(
+						i18n.T("tray_title", "GeForce NOW Presence"),
+						fmt.Sprintf(i18n.T("game_hidden_notice", "Hidden %s from Discord Presence"), target),
+					)
+				}
+			case newTitle := <-uiActs.FixGameTitle:
+				cleanNew := strings.TrimSpace(newTitle)
+				raw := strings.TrimSpace(pm.DetectedGame())
+				cur := strings.TrimSpace(pm.Snapshot().Game)
+				if cleanNew != "" && raw != "" {
+					s := configMgr.GetSettings()
+					if s.GameOverrides == nil {
+						s.GameOverrides = make(map[string]string)
+					}
+					s.GameOverrides[raw] = cleanNew
+					configMgr.SetSettings(s)
+					pm.InvalidateAndRefresh(raw, cur, cleanNew)
+					if pm.Snapshot().Override != "" {
+						globalOverrideChan <- ""
+					}
+					triggerRefresh()
+					log.Printf("✏️ Saved permanent game override: %q -> %q", raw, cleanNew)
+					ui.ShowMessage(
+						i18n.T("tray_title", "GeForce NOW Presence"),
+						fmt.Sprintf(i18n.T("game_override_saved", "Saved title override: %s → %s"), raw, cleanNew),
+					)
+				}
+			case <-uiActs.TestPresence:
+				go func() {
+					sock, err := pm.TestPresence(triggerRefresh)
+					if err != nil {
+						log.Printf("❌ Test Discord Presence failed: %v", err)
+						ui.ShowMessage(
+							i18n.T("tray_title", "GeForce NOW Presence"),
+							fmt.Sprintf(i18n.T("test_presence_failed", "Discord / Vesktop RPC test failed: %s"), err.Error()),
+						)
+						return
+					}
+					log.Printf("✅ Test Discord Presence succeeded via %s", sock)
+					ui.ShowMessage(
+						i18n.T("tray_title", "GeForce NOW Presence"),
+						fmt.Sprintf(i18n.T("test_presence_ok", "Discord / Vesktop RPC connected (%s)"), filepath.Base(sock)),
+					)
+				}()
 			case val := <-uiActs.ToggleConfigGFN:
 				s := configMgr.GetSettings()
 				s.StartGFNOnLaunch = val
@@ -425,13 +500,8 @@ func getPaths() (string, string, string) {
 		return userConfigDir, exeDir, userStateDir
 	}
 
-	// Check for system-wide install (/usr/share)
-	systemAssetDir := "/usr/share/geforcenow-presence"
-	if _, err := os.Stat(filepath.Join(systemAssetDir, "lang")); err == nil {
-		return userConfigDir, systemAssetDir, userStateDir
-	}
-
-	// Check for user-level data dir (~/.local/share)
+	// Check for user-level data dir (~/.local/share) before system-wide (/usr/share)
+	// so local user installs (`make install`) override system package translations cleanly.
 	xdgData := os.Getenv("XDG_DATA_HOME")
 	if xdgData == "" {
 		xdgData = filepath.Join(os.Getenv("HOME"), ".local", "share", "geforcenow-presence")
@@ -440,6 +510,12 @@ func getPaths() (string, string, string) {
 	}
 	if _, err := os.Stat(filepath.Join(xdgData, "lang")); err == nil {
 		return userConfigDir, xdgData, userStateDir
+	}
+
+	// Check for system-wide install (/usr/share)
+	systemAssetDir := "/usr/share/geforcenow-presence"
+	if _, err := os.Stat(filepath.Join(systemAssetDir, "lang")); err == nil {
+		return userConfigDir, systemAssetDir, userStateDir
 	}
 
 	// Development/Legacy fallback (repo root or config dir)

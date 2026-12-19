@@ -61,5 +61,17 @@
     "tray_gfn_client_browser": "Webbläsare (play.geforcenow.com)",
     "tray_gfn_client_pwa": "Webbläsar-PWA",
     "presence_view_on_steam": "Visa på Steam",
-    "config_beta_updates": "Inkludera förhandsversioner (Beta)"
+    "config_beta_updates": "Inkludera förhandsversioner (Beta)",
+    "presence_view_on_gog": "Visa på GOG",
+    "tray_hide_current_game": "Dölj detta spel",
+    "tray_fix_game_title": "Korrigera speltitel / omslag...",
+    "tray_test_presence": "Testa Discord Presence",
+    "tray_cfg_presence": "Presence och detektering",
+    "tray_cfg_startup": "Start och autostart",
+    "fix_game_title_prompt": "Ange korrigerad speltitel (sparas permanent):",
+    "test_presence_details": "GeForce NOW Presence-test",
+    "test_presence_ok": "Discord / Vesktop RPC ansluten (%s)",
+    "test_presence_failed": "Discord / Vesktop RPC-test misslyckades: %s",
+    "game_hidden_notice": "Dolde %s från Discord Presence",
+    "game_override_saved": "Sparade titelersättning: %s → %s"
 }

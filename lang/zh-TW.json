@@ -61,5 +61,17 @@
     "tray_gfn_client_browser": "瀏覽器 (play.geforcenow.com)",
     "tray_gfn_client_pwa": "瀏覽器 PWA",
     "presence_view_on_steam": "在 Steam 上檢視",
-    "config_beta_updates": "包含預發行更新 (Beta)"
+    "config_beta_updates": "包含預發行更新 (Beta)",
+    "presence_view_on_gog": "在 GOG 上檢視",
+    "tray_hide_current_game": "隱藏此遊戲",
+    "tray_fix_game_title": "修正遊戲名稱 / 封面...",
+    "tray_test_presence": "測試 Discord 狀態",
+    "tray_cfg_presence": "狀態與偵測",
+    "tray_cfg_startup": "啟動與自動執行",
+    "fix_game_title_prompt": "請輸入修正後的遊戲名稱（永久儲存）：",
+    "test_presence_details": "GeForce NOW Presence 測試",
+    "test_presence_ok": "Discord / Vesktop RPC 已連線 (%s)",
+    "test_presence_failed": "Discord / Vesktop RPC 測試失敗：%s",
+    "game_hidden_notice": "已從 Discord 狀態隱藏 %s",
+    "game_override_saved": "已儲存標題覆寫：%s → %s"
 }

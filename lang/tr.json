@@ -61,5 +61,17 @@
     "tray_gfn_client_browser": "Tarayıcı (play.geforcenow.com)",
     "tray_gfn_client_pwa": "Tarayıcı PWA",
     "presence_view_on_steam": "Steam'de Görüntüle",
-    "config_beta_updates": "Ön Sürüm Güncellemelerini Dahil Et (Beta)"
+    "config_beta_updates": "Ön Sürüm Güncellemelerini Dahil Et (Beta)",
+    "presence_view_on_gog": "GOG'da Görüntüle",
+    "tray_hide_current_game": "Bu Oyunu Gizle",
+    "tray_fix_game_title": "Oyun Adını / Kapağını Düzelt...",
+    "tray_test_presence": "Discord Durumunu Test Et",
+    "tray_cfg_presence": "Durum ve Algılama",
+    "tray_cfg_startup": "Başlangıç ve Başlatma",
+    "fix_game_title_prompt": "Düzeltilmiş oyun adını girin (kalıcı olarak kaydedilir):",
+    "test_presence_details": "GeForce NOW Presence Testi",
+    "test_presence_ok": "Discord / Vesktop RPC bağlandı (%s)",
+    "test_presence_failed": "Discord / Vesktop RPC testi başarısız: %s",
+    "game_hidden_notice": "%s Discord Durumundan gizlendi",
+    "game_override_saved": "Başlık düzeltmesi kaydedildi: %s → %s"
 }

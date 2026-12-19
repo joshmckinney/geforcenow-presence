@@ -32,26 +32,28 @@ type StatusSnapshot struct {
 
 // Manager handles the main presence monitoring loop.
 type Manager struct {
-	mu              sync.RWMutex
-	configMgr       *config.Manager
-	detector        *detector.Detector
-	appsCache       *discord.AppsCache
-	launcher        *launcher.DummyLauncher
-	rpc             *discord.RPC
-	interval        time.Duration
-	lastGame        string
-	lastImageURL    string
-	lastStoreURL    string
-	lastClientID    string
-	overrideGame    string
-	startTime       int64
-	lastLogMsg      string
-	dummyPID        int
-	paused          bool
-	currentState    string
-	lastEmittedGame string
-	buttonsRejected bool
-	onStatusChange  func(StatusSnapshot)
+	mu               sync.RWMutex
+	configMgr        *config.Manager
+	detector         *detector.Detector
+	appsCache        *discord.AppsCache
+	launcher         *launcher.DummyLauncher
+	rpc              *discord.RPC
+	interval         time.Duration
+	lastGame         string
+	lastDetectedGame string
+	lastImageURL     string
+	lastStoreURL     string
+	lastStoreSource  string
+	lastClientID     string
+	overrideGame     string
+	startTime        int64
+	lastLogMsg       string
+	dummyPID         int
+	paused           bool
+	currentState     string
+	lastEmittedGame  string
+	buttonsRejected  bool
+	onStatusChange   func(StatusSnapshot)
 }
 
 // SetOnStatusChange registers a callback invoked whenever presence state or active game changes.
@@ -132,6 +134,71 @@ func New(configMgr *config.Manager, det *detector.Detector, appsCache *discord.A
 	}
 }
 
+// DetectedGame returns the raw auto-detected game title (before game_overrides), or the current game name.
+func (m *Manager) DetectedGame() string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.lastDetectedGame != "" {
+		return m.lastDetectedGame
+	}
+	return m.lastGame
+}
+
+// InvalidateAndRefresh clears cached artwork and forces a fresh metadata + Discord match lookup.
+func (m *Manager) InvalidateAndRefresh(names ...string) {
+	for _, n := range names {
+		if strings.TrimSpace(n) != "" {
+			metadata.Invalidate(n)
+		}
+	}
+	m.mu.Lock()
+	m.lastGame = ""
+	m.lastImageURL = ""
+	m.lastStoreURL = ""
+	m.lastStoreSource = ""
+	m.mu.Unlock()
+}
+
+// TestPresence sends a brief test Rich Presence payload over Discord/Vesktop IPC to verify connectivity.
+// Returns the connected IPC socket path on success. If onDone is non-nil, it is invoked after the
+// temporary test payload is cleared so any active game presence can be immediately restored.
+func (m *Manager) TestPresence(onDone func()) (string, error) {
+	var settings config.AppSettings
+	if m.configMgr != nil {
+		settings = m.configMgr.GetSettings()
+	}
+	clientID := resolveDefaultClientID(settings)
+
+	testRPC := discord.NewRPC(clientID)
+	if err := testRPC.Connect(); err != nil {
+		return "", err
+	}
+	socketPath := testRPC.SocketPath()
+
+	activity := &discord.Activity{
+		Details:    i18n.T("test_presence_details", "GeForce NOW Presence Test"),
+		State:      resolveGFNStatus(settings),
+		LargeImage: "geforce_now",
+		LargeText:  "GeForce NOW",
+		StartTime:  time.Now().Unix(),
+	}
+	if err := testRPC.SetActivity(os.Getpid(), activity); err != nil {
+		testRPC.Close()
+		return "", err
+	}
+
+	go func() {
+		time.Sleep(8 * time.Second)
+		_ = testRPC.ClearActivity(os.Getpid())
+		testRPC.Close()
+		if onDone != nil {
+			onDone()
+		}
+	}()
+
+	return socketPath, nil
+}
+
 // Run starts the presence monitoring loop. Blocks until stop is signaled.
 func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, intervalChan <-chan time.Duration, refreshChan <-chan struct{}) {
 	log.Println("🟢 Starting presence monitor...")
@@ -201,8 +268,10 @@ func (m *Manager) check() {
 			m.clearPresence()
 			m.mu.Lock()
 			m.lastGame = ""
+			m.lastDetectedGame = ""
 			m.lastImageURL = ""
 			m.lastStoreURL = ""
+			m.lastStoreSource = ""
 			m.lastClientID = ""
 			m.startTime = 0
 			m.buttonsRejected = false
@@ -222,8 +291,10 @@ func (m *Manager) check() {
 			m.clearPresence()
 			m.mu.Lock()
 			m.lastGame = ""
+			m.lastDetectedGame = ""
 			m.lastImageURL = ""
 			m.lastStoreURL = ""
+			m.lastStoreSource = ""
 			m.lastClientID = ""
 			m.startTime = 0
 			m.buttonsRejected = false
@@ -248,9 +319,10 @@ func (m *Manager) check() {
 	settings := m.configMgr.GetSettings()
 
 	// GFN is running, now check for a game
-	m.mu.RLock()
+	m.mu.Lock()
+	m.lastDetectedGame = detectedGame
 	override := m.overrideGame
-	m.mu.RUnlock()
+	m.mu.Unlock()
 	if override != "" {
 		gameName = override
 	} else {
@@ -269,6 +341,7 @@ func (m *Manager) check() {
 			m.lastGame = ""
 			m.lastImageURL = ""
 			m.lastStoreURL = ""
+			m.lastStoreSource = ""
 			m.lastClientID = ""
 			m.startTime = 0
 			m.buttonsRejected = false
@@ -320,6 +393,7 @@ func (m *Manager) check() {
 		meta := metadata.Resolve(gameName, discordIconURL)
 		m.lastImageURL = meta.ImageURL
 		m.lastStoreURL = meta.StoreURL
+		m.lastStoreSource = meta.Source
 
 		if m.lastClientID != newClientID && m.rpc != nil {
 			m.rpc.Close()
@@ -376,8 +450,12 @@ func (m *Manager) check() {
 
 		var buttons []discord.Button
 		if settings.ShowSteamButton && m.lastStoreURL != "" && !m.buttonsRejected {
+			btnLabel := i18n.T("presence_view_on_steam", "View on Steam")
+			if m.lastStoreSource == "gog" {
+				btnLabel = i18n.T("presence_view_on_gog", "View on GOG")
+			}
 			buttons = append(buttons, discord.Button{
-				Label: i18n.T("presence_view_on_steam", "View on Steam"),
+				Label: btnLabel,
 				URL:   m.lastStoreURL,
 			})
 		}
