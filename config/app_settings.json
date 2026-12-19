@@ -8,5 +8,6 @@
     "startup_delay": 5,
     "show_playing_on_gfn": true,
     "detect_browser_gfn": true,
-    "show_steam_button": true
+    "show_steam_button": true,
+    "update_channel": "stable"
 }

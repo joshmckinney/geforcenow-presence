@@ -271,6 +271,21 @@ func main() {
 					}
 					return "disabled"
 				}())
+			case val := <-uiActs.ToggleBetaUpdates:
+				s := configMgr.GetSettings()
+				if val {
+					s.UpdateChannel = updater.ChannelBeta
+				} else {
+					s.UpdateChannel = updater.ChannelStable
+				}
+				configMgr.SetSettings(s)
+				log.Printf("🧪 Update channel set to: %s", s.UpdateChannel)
+				ui.HideUpdateAvailable()
+				go func(beta bool) {
+					if newTag, err := updater.CheckForUpdateWithChannel(version, beta); err == nil && newTag != "" {
+						ui.ShowUpdateAvailable(newTag)
+					}
+				}(val)
 			case val := <-uiActs.TogglePause:
 				pm.SetPaused(val)
 				select {
@@ -295,11 +310,12 @@ func main() {
 				log.Printf("🎮 Preferred GeForce NOW client set to: %s", gfnClient)
 			case <-uiActs.UpdateClicked:
 				go func() {
+					includeBeta := updater.IsBetaChannel(configMgr.GetSettings().UpdateChannel)
 					ui.ShowMessage(
 						i18n.T("update_check_title", "Update Check"),
 						i18n.T("update_downloading", "Downloading and verifying update..."),
 					)
-					res, err := updater.ApplyUpdate(version, false)
+					res, err := updater.ApplyUpdateWithChannel(version, false, includeBeta)
 					if err != nil {
 						log.Printf("⚠️ In-app update failed: %v (opening releases page)", err)
 						ui.ShowMessage(
@@ -335,7 +351,8 @@ func main() {
 			case <-uiActs.CheckUpdates:
 				log.Println("🔍 Manual update check requested")
 				go func() {
-					newTag, err := updater.CheckForUpdate(version)
+					includeBeta := updater.IsBetaChannel(configMgr.GetSettings().UpdateChannel)
+					newTag, err := updater.CheckForUpdateWithChannel(version, includeBeta)
 					if err != nil {
 						ui.ShowMessage(
 							i18n.T("update_check_title", "Update Check"),
@@ -355,7 +372,8 @@ func main() {
 	go func() {
 		// Wait a bit before checking so we don't slow down startup
 		time.Sleep(3 * time.Second)
-		newTag, err := updater.CheckForUpdate(version)
+		includeBeta := updater.IsBetaChannel(configMgr.GetSettings().UpdateChannel)
+		newTag, err := updater.CheckForUpdateWithChannel(version, includeBeta)
 		if err == nil && newTag != "" {
 			ui.ShowUpdateAvailable(newTag)
 		}

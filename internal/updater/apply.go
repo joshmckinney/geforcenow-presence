@@ -293,11 +293,17 @@ func validateRedirectURL(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-// ApplyUpdate downloads, verifies via PGP signature + SHA-256, and applies the latest release
+// ApplyUpdate downloads, verifies via PGP signature + SHA-256, and applies the latest stable release
 // appropriate for the current installation method (atomic binary swap for local installs,
 // sudo/pkexec package manager for RPM/DEB).
 func ApplyUpdate(currentVersion string, interactive bool) (*UpdateResult, error) {
-	release, err := FetchLatestRelease()
+	return ApplyUpdateWithChannel(currentVersion, interactive, false)
+}
+
+// ApplyUpdateWithChannel downloads, verifies via PGP signature + SHA-256, and applies the latest
+// release on the selected channel (including pre-releases when includePrerelease is true).
+func ApplyUpdateWithChannel(currentVersion string, interactive bool, includePrerelease bool) (*UpdateResult, error) {
+	release, err := FetchLatestReleaseForChannel(includePrerelease)
 	if err != nil {
 		return nil, fmt.Errorf("fetch latest release: %w", err)
 	}

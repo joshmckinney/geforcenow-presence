@@ -60,5 +60,6 @@
     "tray_gfn_client_flatpak": "Officiell Flatpak",
     "tray_gfn_client_browser": "Webbläsare (play.geforcenow.com)",
     "tray_gfn_client_pwa": "Webbläsar-PWA",
-    "presence_view_on_steam": "Visa på Steam"
+    "presence_view_on_steam": "Visa på Steam",
+    "config_beta_updates": "Inkludera förhandsversioner (Beta)"
 }

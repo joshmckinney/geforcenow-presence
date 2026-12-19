@@ -128,7 +128,8 @@ Commands:
   toggle                    Toggle pause state
   force <game name>         Force a specific game name on Discord
   clear                     Clear manual game override
-  update [--check]          Check for or install the latest verified release
+  update [--check] [--beta|--stable]
+                            Check for or install the latest verified release
   doctor                    Run local environment & IPC diagnostics
   version                   Print version information
   help                      Show this help message
@@ -368,39 +369,54 @@ func runCLIDoctor() int {
 		fmt.Println("[INFO] Daemon D-Bus service not currently running")
 	}
 
-	// 6. Paths
+	// 6. Paths & update channel
+	fmt.Printf("[INFO] Update channel: %s\n", updater.NormalizeChannel(settings.UpdateChannel))
 	fmt.Printf("[INFO] Config: %s\n", filepath.Join(configDir, "app_settings.json"))
 	fmt.Printf("[INFO] State:  %s\n", stateDir)
 	return 0
 }
 
 func runCLIUpdate(args []string) int {
+	configDir, _, _ := getPaths()
+	settings := loadSettingsReadOnly(configDir)
+	includeBeta := updater.IsBetaChannel(settings.UpdateChannel)
+
 	checkOnly := false
 	for _, a := range args {
-		if a == "--check" {
+		switch a {
+		case "--check":
 			checkOnly = true
+		case "--beta", "--prerelease":
+			includeBeta = true
+		case "--stable":
+			includeBeta = false
 		}
+	}
+
+	channel := updater.ChannelStable
+	if includeBeta {
+		channel = updater.ChannelBeta
 	}
 
 	exePath, _ := os.Executable()
 	method := updater.DetectInstallMethod(exePath)
 
 	if checkOnly {
-		newTag, err := updater.CheckForUpdate(version)
+		newTag, err := updater.CheckForUpdateWithChannel(version, includeBeta)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error checking for updates: %v\n", err)
 			return 1
 		}
 		if newTag == "" {
-			fmt.Printf("Already up to date (%s, install=%s).\n", version, method)
+			fmt.Printf("Already up to date (%s, install=%s, channel=%s).\n", version, method, channel)
 			return 0
 		}
-		fmt.Printf("Update available: %s (current=%s, install=%s)\n", newTag, version, method)
+		fmt.Printf("Update available: %s (current=%s, install=%s, channel=%s)\n", newTag, version, method, channel)
 		return 0
 	}
 
-	fmt.Printf("Checking and verifying latest release (current=%s, install=%s)...\n", version, method)
-	res, err := updater.ApplyUpdate(version, true)
+	fmt.Printf("Checking and verifying latest %s release (current=%s, install=%s)...\n", channel, version, method)
+	res, err := updater.ApplyUpdateWithChannel(version, true, includeBeta)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Update failed: %v\n", err)
 		fmt.Fprintf(os.Stderr, "Releases page: %s\n", updater.GetReleasesURL())

@@ -60,5 +60,6 @@
     "tray_gfn_client_flatpak": "Resmî Flatpak",
     "tray_gfn_client_browser": "Tarayıcı (play.geforcenow.com)",
     "tray_gfn_client_pwa": "Tarayıcı PWA",
-    "presence_view_on_steam": "Steam'de Görüntüle"
+    "presence_view_on_steam": "Steam'de Görüntüle",
+    "config_beta_updates": "Ön Sürüm Güncellemelerini Dahil Et (Beta)"
 }

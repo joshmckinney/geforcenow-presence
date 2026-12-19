@@ -158,6 +158,7 @@ geforcenow-presence force "Example Game"
 geforcenow-presence clear              # resume automatic detection
 geforcenow-presence update             # download, PGP + SHA-256 verify, and apply latest release
 geforcenow-presence update --check     # check if a newer release is available
+geforcenow-presence update --beta      # check/install pre-releases (e.g. -rc.1) using the beta channel
 geforcenow-presence doctor             # diagnose compositor, GFN & Discord IPC
 ```
 
@@ -184,7 +185,7 @@ Right-click the tray icon to:
 - Customize status icon colors (Playing, Idle, Error)
 - Switch interface language
 - Open logs (`~/.local/state/geforcenow-presence/geforce_presence.log`) or the config folder
-- Check for and apply PGP + SHA-256 verified updates in-app
+- Check for and apply PGP + SHA-256 verified updates in-app (and optionally opt into **Include Pre-release Updates (Beta)** via Configuration or `"update_channel": "beta"` in `app_settings.json`)
 
 ---
 
