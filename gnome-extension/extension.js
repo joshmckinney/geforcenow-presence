@@ -50,15 +50,35 @@ function isCommsWindow(win, preferredClient) {
     return COMMS_HINTS.some(h => cls.includes(h) || title.endsWith(`- ${h}`) || title === h);
 }
 
+function hasAllowedHost(text, allowedHosts) {
+    const tokens = (text || '').toLowerCase().split(/[\s"'<>()[\]{}|,;]+/).filter(Boolean);
+    for (const token of tokens) {
+        const candidates = token.includes('://') ? [token] : [token, `https://${token}`];
+        for (const candidate of candidates) {
+            try {
+                const hostname = new URL(candidate).hostname.toLowerCase();
+                if (allowedHosts.includes(hostname)) {
+                    return true;
+                }
+            } catch (_) {
+                // Ignore non-URL tokens
+            }
+        }
+    }
+    return false;
+}
+
 function isGFNWindow(win) {
     const cls = (win.get_wm_class() || '').toLowerCase();
     const title = (win.get_title() || '').toLowerCase();
     if (cls.includes('geforcenow-presence') || title.includes('geforcenow-presence')) {
         return false;
     }
+    const allowedHosts = ['play.geforcenow.com'];
     return cls.includes('geforce') ||
         cls.includes('geforcenow') ||
-        cls.includes('play.geforcenow.com') ||
+        hasAllowedHost(cls, allowedHosts) ||
+        hasAllowedHost(title, allowedHosts) ||
         title.includes('geforce now');
 }
 
