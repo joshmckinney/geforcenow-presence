@@ -55,7 +55,7 @@ The embedded version is logged on startup and shown in the system tray menu.
 ## CI/CD Workflows
 
 GitHub Actions workflows under `.github/workflows/`:
-- **`ci.yml`, `lint.yml`, `test.yml`, `build.yml`, `security.yml`**: Run `gofmt -s`, `go vet`, pinned `golangci-lint`, `go test -race`, `make build`, `govulncheck`, `shellcheck`, and Go CodeQL analysis on pushes to `main` and pull requests (with least-privilege `permissions:` and SHA-pinned GitHub Actions).
+- **`ci.yml`, `lint.yml`, `test.yml`, `build.yml`, `security.yml`**: Run `gofmt -s`, `go vet`, pinned `golangci-lint`, `go test -race`, `make build`, `govulncheck`, `shellcheck`, and CodeQL analysis (`go`, `actions`, `javascript-typescript`) on pushes to `main` and pull requests (with least-privilege `permissions:` and SHA-pinned GitHub Actions).
 - **`release.yml`**: Triggered on `v*` tags in the protected `release` GitHub Environment; runs `make dist` with GPG signing, signs `SHA256SUMS` (`SHA256SUMS.asc`), verifies checksums and strict Fedora RPM signatures (`%_pkgverify_level all`), attaches SLSA build provenance attestations (`actions/attest`), publishes `.tar.gz`, `.deb`, `.rpm`, `SHA256SUMS`, `SHA256SUMS.asc`, and `RPM-GPG-KEY-geforcenow-presence` to a GitHub Release, and (for stable tags without `-`) publishes signed RPM (`createrepo_c`) and APT (`InRelease`) repositories to **GitHub Pages** (`scripts/build-pkg-repos.sh`). Pre-release tags containing `-` (e.g. `v1.3.0-rc.1`) skip GitHub Pages repo publishing and are delivered only to users opted into the Beta update channel (`"update_channel": "beta"` or `geforcenow-presence update --beta`).
   - *One-time GitHub setup for automatic RPM/APT repo publishing:* In GitHub → **Settings → Pages**, set **Source** to **GitHub Actions**.
 
@@ -79,7 +79,7 @@ git tag v0.4.0
 git push origin v0.4.0
 ```
 
-GitHub Actions (`release.yml`) automatically runs in the `v*`-restricted `release` environment, builds and signs `.rpm` / `.deb` / `SHA256SUMS.asc`, verifies the RPM under Fedora's strict `_pkgverify_level all` policy, attaches SLSA provenance attestations, and publishes the GitHub Release.
+GitHub Actions (`release.yml`) automatically runs in the `v*`-restricted `release` environment, builds and signs `.rpm` / `.deb` / `SHA256SUMS.asc`, verifies the RPM under Fedora's strict `_pkgverify_level all` policy, attaches SLSA provenance attestations, and publishes an immutable GitHub Release (uploading assets to a draft release before publishing).
 
 ### One-Time Key Setup (Dedicated Release Signing Key)
 
