@@ -108,7 +108,7 @@ func (m *Manager) load() {
 		if err := json.Unmarshal(data, &m.appSettings); err == nil {
 			return
 		}
-		log.Printf("⚠️ Error parsing user app_settings.json: %v", err)
+		log.Printf("Error parsing user app_settings.json: %v", err)
 	}
 
 	// Try system fallback (/etc/geforcenow-presence/app_settings.json)
@@ -116,7 +116,7 @@ func (m *Manager) load() {
 	data, err = os.ReadFile(systemPath)
 	if err == nil {
 		if err := json.Unmarshal(data, &m.appSettings); err == nil {
-			log.Println("✅ Loaded system-wide default settings")
+			log.Println("Loaded system-wide default settings")
 			// Immediately save to user dir for persistence
 			m.saveAppSettings()
 			return
@@ -129,17 +129,17 @@ func (m *Manager) load() {
 
 func (m *Manager) saveAppSettings() {
 	if err := os.MkdirAll(m.configDir, 0755); err != nil {
-		log.Printf("❌ Error creating config directory: %v", err)
+		log.Printf("Error creating config directory: %v", err)
 		return
 	}
 
 	data, err := json.MarshalIndent(m.appSettings, "", "    ")
 	if err != nil {
-		log.Printf("❌ Error marshaling app settings: %v", err)
+		log.Printf("Error marshaling app settings: %v", err)
 		return
 	}
 	if err := os.WriteFile(m.appSettingsPath, data, 0644); err != nil {
-		log.Printf("❌ Error saving app_settings.json: %v", err)
+		log.Printf("Error saving app_settings.json: %v", err)
 	}
 }
 

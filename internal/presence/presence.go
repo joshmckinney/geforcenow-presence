@@ -223,7 +223,7 @@ func (m *Manager) TestPresence(onDone func()) (string, error) {
 
 // Run starts the presence monitoring loop. Blocks until stop is signaled.
 func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, intervalChan <-chan time.Duration, refreshChan <-chan struct{}) {
-	log.Println("🟢 Starting presence monitor...")
+	log.Println("Starting presence monitor...")
 
 	ticker := time.NewTicker(m.interval)
 	defer ticker.Stop()
@@ -243,16 +243,16 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, interval
 			m.overrideGame = override
 			m.mu.Unlock()
 			if override != "" {
-				log.Printf("📥 Manual game override activated: %s", override)
+				log.Printf("Manual game override activated: %s", override)
 			} else {
-				log.Println("📥 Manual override cleared. Resuming auto-detection.")
+				log.Println("Manual override cleared. Resuming auto-detection.")
 			}
 			m.check()
 		case newInterval := <-intervalChan:
 			if newInterval > 0 {
 				m.interval = newInterval
 				ticker.Reset(newInterval)
-				log.Printf("⏱️ Presence polling interval updated live to %v", newInterval)
+				log.Printf("Presence polling interval updated live to %v", newInterval)
 			}
 		case <-refreshChan:
 			m.check()
@@ -274,7 +274,7 @@ func (m *Manager) Run(stop <-chan struct{}, overrideChan <-chan string, interval
 			if debounceTimer != nil {
 				debounceTimer.Stop()
 			}
-			log.Println("🛑 Stopping presence monitor...")
+			log.Println("Stopping presence monitor...")
 			m.cleanup()
 			return
 		}
@@ -286,7 +286,7 @@ func (m *Manager) check() {
 
 	if m.IsPaused() {
 		if m.lastGame != "" || m.rpc != nil {
-			log.Println("⏸️ Presence paused, clearing Discord activity")
+			log.Println("Presence paused, clearing Discord activity")
 			m.clearPresence()
 			m.mu.Lock()
 			m.lastGame = ""
@@ -303,7 +303,7 @@ func (m *Manager) check() {
 			m.gameMode.Deactivate(toGameModeConfig(m.configMgr.GetSettings()))
 		}
 		m.updateState("paused", "")
-		m.logOnce("⏸️ Presence is paused")
+		m.logOnce("Presence is paused")
 		return
 	}
 
@@ -313,7 +313,7 @@ func (m *Manager) check() {
 
 	if !gfnRunning {
 		if m.lastGame != "" {
-			log.Println("🎮 GFN closed, clearing presence")
+			log.Println("GFN closed, clearing presence")
 			m.clearPresence()
 			m.mu.Lock()
 			m.lastGame = ""
@@ -330,7 +330,7 @@ func (m *Manager) check() {
 			m.gameMode.Deactivate(toGameModeConfig(settings))
 		}
 		m.updateState("disconnected", "")
-		m.logOnce("⚠️ GeForce NOW is not running")
+		m.logOnce("GeForce NOW is not running")
 		return
 	}
 
@@ -348,7 +348,7 @@ func (m *Manager) check() {
 			m.gameMode.Deactivate(toGameModeConfig(settings))
 		}
 		m.updateState("error", "")
-		m.logOnce("⚠️ Discord / Vesktop is not running")
+		m.logOnce("Discord / Vesktop is not running")
 		return
 	}
 
@@ -362,14 +362,14 @@ func (m *Manager) check() {
 	} else {
 		gameName = applyGameOverride(detectedGame, settings.GameOverrides)
 		if gameName != "" && isGameIgnored(gameName, settings.IgnoredGames) {
-			m.logOnce("🙈 Ignoring game per ignored_games config: " + gameName)
+			m.logOnce("Ignoring game per ignored_games config: " + gameName)
 			gameName = ""
 		}
 	}
 
 	if gameName == "" {
 		if m.lastGame != "" {
-			log.Println("🎮 Game ended, clearing presence")
+			log.Println("Game ended, clearing presence")
 			m.clearPresence()
 			m.mu.Lock()
 			m.lastGame = ""
@@ -389,7 +389,7 @@ func (m *Manager) check() {
 		}
 
 		m.updateState("waiting", "")
-		m.logOnce("⏳ Waiting for GeForce NOW game...")
+		m.logOnce("Waiting for GeForce NOW game...")
 		return
 	}
 
@@ -400,7 +400,7 @@ func (m *Manager) check() {
 	gameChanged := gameName != m.lastGame
 
 	if gameChanged {
-		log.Printf("🎮 Game detected: %s", gameName)
+		log.Printf("Game detected: %s", gameName)
 		m.mu.Lock()
 		m.startTime = time.Now().Unix()
 		m.lastGame = gameName
@@ -414,13 +414,13 @@ func (m *Manager) check() {
 		if match != nil {
 			newClientID = match.ID
 			discordIconURL = match.IconURL
-			log.Printf("🔁 Found native Discord match: %s (client_id: %s)", match.Name, match.ID)
+			log.Printf("Found native Discord match: %s (client_id: %s)", match.Name, match.ID)
 
 			// If we have an executable name, start the dummy process (if enabled)
 			if match.Exe != "" && settings.EnableGameHistory {
 				pid, err := m.launcher.Start(match.Exe)
 				if err != nil {
-					log.Printf("⚠️ Failed to start dummy process: %v", err)
+					log.Printf("Warning: Failed to start dummy process: %v", err)
 					m.dummyPID = 0
 				} else {
 					m.dummyPID = pid
@@ -458,12 +458,12 @@ func (m *Manager) check() {
 		}
 		m.rpc = discord.NewRPC(clientID)
 		if err := m.rpc.Connect(); err != nil {
-			log.Printf("❌ Discord RPC connection failed: %v", err)
+			log.Printf("Error: Discord RPC connection failed: %v", err)
 			m.rpc = nil
 			m.updateState("error", "")
 			return
 		}
-		log.Printf("🔁 Connected to Discord RPC with client_id=%s", clientID)
+		log.Printf("Connected to Discord RPC with client_id=%s", clientID)
 	}
 
 	// Always update activity if we have a game to ensure connection remains alive
@@ -524,7 +524,7 @@ func (m *Manager) check() {
 		if err != nil && len(activity.Buttons) > 0 {
 			var ipcErr *discord.IPCError
 			if errors.As(err, &ipcErr) {
-				log.Printf("⚠️ Discord rejected RPC buttons (%v); retrying without buttons", ipcErr)
+				log.Printf("Warning: Discord rejected RPC buttons (%v); retrying without buttons", ipcErr)
 				m.buttonsRejected = true
 				activity.Buttons = nil
 				err = m.rpc.SetActivity(pid, activity)
@@ -532,12 +532,12 @@ func (m *Manager) check() {
 		}
 
 		if err != nil {
-			log.Printf("❌ Error updating presence: %v", err)
-			log.Println("🔄 Discord connection lost or socket error, will reconnect...")
+			log.Printf("Error updating presence: %v", err)
+			log.Println("Discord connection lost or socket error, will reconnect...")
 			m.rpc.Close()
 			m.rpc = nil
 		} else {
-			log.Printf("✅ Discord Presence updated for: %s (PID: %d)", gameName, pid)
+			log.Printf("Discord Presence updated for: %s (PID: %d)", gameName, pid)
 			m.updateState("playing", gameName)
 		}
 	}
@@ -550,7 +550,7 @@ func (m *Manager) clearPresence() {
 			pid = os.Getpid()
 		}
 		if err := m.rpc.ClearActivity(pid); err != nil {
-			log.Printf("⚠️ Error clearing presence: %v", err)
+			log.Printf("Error clearing presence: %v", err)
 		}
 	}
 	m.launcher.Stop()

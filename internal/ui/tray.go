@@ -772,6 +772,6 @@ func openLogs() {
 	}
 	logFile := filepath.Join(configMgr.GetStateDir(), "geforce_presence.log")
 	if err := exec.Command("xdg-open", logFile).Start(); err != nil {
-		log.Printf("❌ Failed to open log file: %v", err)
+		log.Printf("Failed to open log file: %v", err)
 	}
 }

@@ -196,14 +196,14 @@ func (l *DummyLauncher) Start(exeName string) (int, error) {
 	}
 
 	l.cmd = cmd
-	log.Printf("🚀 Started dummy process %s (PID %d)", exeName, cmd.Process.Pid)
+	log.Printf("Started dummy process %s (PID %d)", exeName, cmd.Process.Pid)
 	return cmd.Process.Pid, nil
 }
 
 // Stop terminates the currently running dummy process.
 func (l *DummyLauncher) Stop() {
 	if l.cmd != nil && l.cmd.Process != nil {
-		log.Printf("🛑 Stopping dummy process (PID %d)", l.cmd.Process.Pid)
+		log.Printf("Stopping dummy process (PID %d)", l.cmd.Process.Pid)
 		// Try to kill the whole process group
 		pgid, err := syscall.Getpgid(l.cmd.Process.Pid)
 		if err == nil {

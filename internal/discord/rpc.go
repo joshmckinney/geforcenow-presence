@@ -85,7 +85,7 @@ func (r *RPC) Connect() error {
 			continue
 		}
 		r.socketPath = socketPath
-		log.Printf("✅ Connected to Discord RPC via %s (client_id=%s)", socketPath, r.clientID)
+		log.Printf("Connected to Discord RPC via %s (client_id=%s)", socketPath, r.clientID)
 		return nil
 	}
 
@@ -206,7 +206,7 @@ func (r *RPC) Close() {
 		_ = r.conn.Close()
 		r.conn = nil
 		r.socketPath = ""
-		log.Println("🔴 Discord RPC connection closed")
+		log.Println("Discord RPC connection closed")
 	}
 }
 

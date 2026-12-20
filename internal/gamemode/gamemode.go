@@ -79,29 +79,29 @@ func (c *Controller) Activate(gameName string, cfg Config) {
 
 	if cfg.InhibitIdle && c.releaseIdle == nil {
 		if rel, err := c.backend.acquireIdleInhibit(reason); err != nil {
-			log.Printf("⚠️ Gaming Mode: idle inhibit unavailable: %v", err)
+			log.Printf("Warning: Gaming Mode: idle inhibit unavailable: %v", err)
 		} else {
 			c.releaseIdle = rel
-			log.Println("🛡️ Gaming Mode: screen idle/lock inhibited")
+			log.Println("Gaming Mode: screen idle/lock inhibited")
 		}
 	}
 
 	if cfg.PerformancePowerProfile && c.releasePower == nil {
 		if rel, err := c.backend.acquirePowerProfile(reason); err != nil {
-			log.Printf("⚠️ Gaming Mode: performance power profile unavailable: %v", err)
+			log.Printf("Warning: Gaming Mode: performance power profile unavailable: %v", err)
 		} else {
 			c.releasePower = rel
-			log.Println("⚡ Gaming Mode: switched to performance power profile")
+			log.Println("Gaming Mode: switched to performance power profile")
 		}
 	}
 
 	if cfg.AutoPauseMedia && !wasActive {
 		players, err := c.backend.pausePlayingMedia()
 		if err != nil {
-			log.Printf("⚠️ Gaming Mode: MPRIS media pause failed: %v", err)
+			log.Printf("Warning: Gaming Mode: MPRIS media pause failed: %v", err)
 		} else if len(players) > 0 {
 			c.pausedPlayers = players
-			log.Printf("🎵 Gaming Mode: paused %d active media player(s)", len(players))
+			log.Printf("Gaming Mode: paused %d active media player(s)", len(players))
 		}
 	}
 
@@ -123,23 +123,23 @@ func (c *Controller) SyncConfig(cfg Config) {
 	if cfg.InhibitIdle && c.releaseIdle == nil {
 		if rel, err := c.backend.acquireIdleInhibit(reason); err == nil {
 			c.releaseIdle = rel
-			log.Println("🛡️ Gaming Mode: screen idle/lock inhibited")
+			log.Println("Gaming Mode: screen idle/lock inhibited")
 		}
 	} else if !cfg.InhibitIdle && c.releaseIdle != nil {
 		c.releaseIdle()
 		c.releaseIdle = nil
-		log.Println("🛡️ Gaming Mode: released screen idle inhibit")
+		log.Println("Gaming Mode: released screen idle inhibit")
 	}
 
 	if cfg.PerformancePowerProfile && c.releasePower == nil {
 		if rel, err := c.backend.acquirePowerProfile(reason); err == nil {
 			c.releasePower = rel
-			log.Println("⚡ Gaming Mode: switched to performance power profile")
+			log.Println("Gaming Mode: switched to performance power profile")
 		}
 	} else if !cfg.PerformancePowerProfile && c.releasePower != nil {
 		c.releasePower()
 		c.releasePower = nil
-		log.Println("⚡ Gaming Mode: released performance power profile")
+		log.Println("Gaming Mode: released performance power profile")
 	}
 }
 
@@ -159,13 +159,13 @@ func (c *Controller) Deactivate(cfg Config) {
 	if c.releaseIdle != nil {
 		c.releaseIdle()
 		c.releaseIdle = nil
-		log.Println("🛡️ Gaming Mode: screen idle/lock restored")
+		log.Println("Gaming Mode: screen idle/lock restored")
 	}
 
 	if c.releasePower != nil {
 		c.releasePower()
 		c.releasePower = nil
-		log.Println("⚡ Gaming Mode: power profile restored")
+		log.Println("Gaming Mode: power profile restored")
 	}
 
 	if len(c.pausedPlayers) > 0 {
@@ -173,7 +173,7 @@ func (c *Controller) Deactivate(cfg Config) {
 		c.pausedPlayers = nil
 		if cfg.AutoResumeMedia {
 			c.backend.resumeMedia(players)
-			log.Printf("🎵 Gaming Mode: resumed %d paused media player(s)", len(players))
+			log.Printf("Gaming Mode: resumed %d paused media player(s)", len(players))
 		}
 	}
 
@@ -309,9 +309,9 @@ func (dbusBackend) runHook(rawCmd, gameName, event string) {
 			"GFN_EVENT="+event,
 		)
 		if err := cmd.Run(); err != nil {
-			log.Printf("⚠️ Gaming Mode hook (%s) exited with error: %v", event, err)
+			log.Printf("Warning: Gaming Mode hook (%s) exited with error: %v", event, err)
 		} else {
-			log.Printf("✅ Gaming Mode hook (%s) completed for %q", event, gameName)
+			log.Printf("Gaming Mode hook (%s) completed for %q", event, gameName)
 		}
 	}()
 }

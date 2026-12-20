@@ -68,7 +68,7 @@ type GFNService struct {
 
 // ForceGame is called by the D-Bus client to force a game name.
 func (s *GFNService) ForceGame(gameName string) *dbus.Error {
-	log.Printf("📥 Received DBus override: %s", gameName)
+	log.Printf("Received DBus override: %s", gameName)
 	select {
 	case s.overrideChan <- gameName:
 	default:
@@ -78,7 +78,7 @@ func (s *GFNService) ForceGame(gameName string) *dbus.Error {
 
 // ClearOverride is called by the D-Bus client to stop forcing a game.
 func (s *GFNService) ClearOverride() *dbus.Error {
-	log.Println("📥 Cleared DBus override. Returning to auto-detection.")
+	log.Println("Cleared DBus override. Returning to auto-detection.")
 	select {
 	case s.overrideChan <- "":
 	default:
@@ -88,7 +88,7 @@ func (s *GFNService) ClearOverride() *dbus.Error {
 
 // SetPaused pauses or resumes Discord Rich Presence broadcasting.
 func (s *GFNService) SetPaused(paused bool) *dbus.Error {
-	log.Printf("📥 Received DBus SetPaused(%v)", paused)
+	log.Printf("Received DBus SetPaused(%v)", paused)
 	if s.handlers.SetPaused != nil {
 		s.handlers.SetPaused(paused)
 	}
@@ -99,7 +99,7 @@ func (s *GFNService) SetPaused(paused bool) *dbus.Error {
 func (s *GFNService) TogglePause() (bool, *dbus.Error) {
 	if s.handlers.TogglePause != nil {
 		paused := s.handlers.TogglePause()
-		log.Printf("📥 Received DBus TogglePause -> %v", paused)
+		log.Printf("Received DBus TogglePause -> %v", paused)
 		return paused, nil
 	}
 	return false, nil
@@ -129,7 +129,7 @@ func (s *GFNService) ToggleComms() (string, *dbus.Error) {
 	if err != nil {
 		return "", dbus.MakeFailedError(err)
 	}
-	log.Printf("📥 Received DBus ToggleComms -> %s", target)
+	log.Printf("Received DBus ToggleComms -> %s", target)
 	return target, nil
 }
 
@@ -142,7 +142,7 @@ func (s *GFNService) ToggleMicMute() (bool, *dbus.Error) {
 	if err != nil {
 		return false, dbus.MakeFailedError(err)
 	}
-	log.Printf("📥 Received DBus ToggleMicMute -> muted=%v", muted)
+	log.Printf("Received DBus ToggleMicMute -> muted=%v", muted)
 	return muted, nil
 }
 
@@ -237,7 +237,7 @@ func StartDBusService(handlers Handlers) (*Service, error) {
 		return nil, fmt.Errorf("name already taken")
 	}
 
-	log.Printf("🔌 DBus service listening at %s", serviceName)
+	log.Printf("DBus service listening at %s", serviceName)
 	return &Service{
 		conn:         conn,
 		OverrideChan: overrideChan,
