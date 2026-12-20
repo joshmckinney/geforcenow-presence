@@ -24,6 +24,7 @@ shellcheck -x scripts/build-pkg-repos.sh build/package/postinstall.sh build/pack
 ```
 
 Build dependencies on Linux:
+
 - Go 1.25+
 - Debian/Ubuntu: `libgtk-3-dev libayatana-appindicator3-dev`
 - Fedora/RHEL: `gtk3-devel libayatana-appindicator-gtk3-devel`

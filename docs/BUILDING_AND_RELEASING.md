@@ -48,7 +48,7 @@ To build for older glibc versions, run `make docker-release`. This target runs `
 The Makefile sets `VERSION` from `git describe --tags --always --dirty`. It writes the value to `main.version` with `-ldflags`.
 
 | Git state | Version example |
-|:---|:---|
+| :--- | :--- |
 | On a tag | `v1.2.3` |
 | Commits after a tag | `v1.2.3-2-g1f0a536` |
 | Uncommitted changes | The version ends with `-dirty` |
@@ -62,7 +62,7 @@ The app writes the version to the log at startup and shows it in the tray menu.
 The workflows are in `.github/workflows/`.
 
 | Workflow | Trigger | Task |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | `ci.yml`, `lint.yml`, `test.yml`, `build.yml` | Push to `main`, pull request | Runs `gofmt -s`, `go vet`, `golangci-lint`, `go test -race`, and `make build`. |
 | `security.yml` | Push to `main`, pull request, weekly | Runs `govulncheck`, `shellcheck`, and CodeQL for `go`, `actions`, and `javascript-typescript`. |
 | `docs.yml` | Pull request that changes documentation | Runs `markdownlint` and a link check. |
@@ -162,7 +162,7 @@ If you replace the key with a new key (new fingerprint), also change `expectedSi
 ## Local and system installation
 
 | | Local user installation (`make install`) | System package (`.deb`, `.rpm`) |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | Scope | Current user | All users |
 | Paths | `~/.local/bin`, `~/.local/share`, `~/.config` | `/usr/bin`, `/usr/share`, `/etc` |
 | Permissions | `sudo` is not necessary | `sudo` is necessary |

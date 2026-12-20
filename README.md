@@ -47,7 +47,7 @@ For Debian and Ubuntu, see [Installation](#installation). Open GeForce NOW and s
 ## Requirements
 
 | Item | Details |
-|:---|:---|
+| :--- | :--- |
 | Operating system | Linux. The project tests on Fedora 43 to 45 with KDE Plasma, Niri, and GNOME. |
 | GeForce NOW | The [official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`), a browser or PWA session at `play.geforcenow.com`, or an Electron wrapper (`geforcenow-electron`, `geforce-infinity`). |
 | Browsers | Chrome, Chromium, Edge, Brave, Firefox, LibreWolf, Zen, Vivaldi, Opera, Thorium, Floorp, and Waterfox. This includes installed PWAs. |
@@ -119,7 +119,7 @@ make enable
 `make install` does not need `sudo`. It installs these files in your home folder:
 
 | Component | Location |
-|:---|:---|
+| :--- | :--- |
 | Binary | `~/.local/bin/geforcenow-presence` |
 | Settings | `~/.config/geforcenow-presence/app_settings.json` |
 | Translations | `~/.local/share/geforcenow-presence/lang/` |
@@ -160,7 +160,7 @@ If you installed a package, use `systemctl --user enable --now geforcenow-presen
 Use these commands in scripts, key bindings, and status bars:
 
 | Command | Action |
-|:---|:---|
+| :--- | :--- |
 | `status [--json \| --waybar]` | Shows the status as text, JSON, or Waybar module JSON. |
 | `pause`, `resume`, `toggle` | Pauses, resumes, or toggles the presence. |
 | `force "Game Name"` | Sets the game name for a short time. |
@@ -214,7 +214,7 @@ rm -rf ~/.config/geforcenow-presence ~/.local/state/geforcenow-presence
 ## Documentation
 
 | Document | For | Content |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | [Configuration](docs/CONFIGURATION.md) | Users | All settings, hook commands, gamepad buttons, tray menu map |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Users | Problems and solutions, based on `doctor` |
 | [FAQ](docs/FAQ.md) | Users | Short answers to common questions |

@@ -88,14 +88,14 @@ Code: `internal/detector/detector.go`, `internal/detector/watch.go`, `gnome-exte
 
 Wayland isolates the window titles of different applications. The detector therefore uses one backend for each environment:
 
-| Environment | Query | Event source |
-|:---|:---|:---|
-| GNOME Wayland | The bundled Shell extension `window-title-server@geforcenow-presence` on the session D-Bus (`GetWindowTitles`, `GetGFNTitle`) | The `TitleChanged` signal of the extension |
-| Niri | `niri msg -j windows` | `niri msg --json event-stream` |
-| Hyprland | `hyprctl clients -j` | Window events on the Hyprland `.socket2.sock` |
-| Sway | `swaymsg -t get_tree` | `swaymsg -m -t subscribe '["window"]'` |
-| KDE Plasma 6 Wayland | `kdotool`, if installed | None (polling only) |
-| XWayland and X11 | `xprop` and `xdotool` | None (polling only) |
+| Environment          | Query                                                                                                                         | Event source                                  |
+| :------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------- |
+| GNOME Wayland        | The bundled Shell extension `window-title-server@geforcenow-presence` on the session D-Bus (`GetWindowTitles`, `GetGFNTitle`) | The `TitleChanged` signal of the extension    |
+| Niri                 | `niri msg -j windows`                                                                                                         | `niri msg --json event-stream`                |
+| Hyprland             | `hyprctl clients -j`                                                                                                          | Window events on the Hyprland `.socket2.sock` |
+| Sway                 | `swaymsg -t get_tree`                                                                                                         | `swaymsg -m -t subscribe '["window"]'`        |
+| KDE Plasma 6 Wayland | `kdotool`, if installed                                                                                                       | None (polling only)                           |
+| XWayland and X11     | `xprop` and `xdotool`                                                                                                         | None (polling only)                           |
 
 If an event watcher is active, a window change starts a check after a short delay (debounce). The poll timer (`polling_interval`) always runs as a backup.
 
@@ -186,29 +186,29 @@ Code: `internal/dbussvc`, `cli.go`, `internal/updater`, `internal/ui`
 
 ## D-Bus API
 
-| Item | Value |
-|:---|:---|
-| Bus | Session |
-| Name | `com.github.joshmckinney.GFNPresence` |
-| Object path | `/com/github/joshmckinney/GFNPresence` |
-| Interface | `com.github.joshmckinney.GFNPresence.Control` |
+| Item        | Value                                         |
+| :---------- | :-------------------------------------------- |
+| Bus         | Session                                       |
+| Name        | `com.github.joshmckinney.GFNPresence`         |
+| Object path | `/com/github/joshmckinney/GFNPresence`        |
+| Interface   | `com.github.joshmckinney.GFNPresence.Control` |
 
 ### Methods
 
-| Method | Input | Output | Description |
-|:---|:---|:---|:---|
-| `ForceGame` | `gameName` (`s`) | None | Sets the game name. |
-| `ClearOverride` | None | None | Removes the forced name and starts automatic detection. |
-| `SetPaused` | `paused` (`b`) | None | Pauses or resumes the presence. |
-| `TogglePause` | None | `paused` (`b`) | Toggles the pause state and returns the new state. |
-| `GetStatus` | None | `statusJson` (`s`) | Returns the status as JSON. |
-| `ToggleComms` | None | `target` (`s`) | Toggles Quick-Comms and returns the window that has focus. |
-| `ToggleMicMute` | None | `muted` (`b`) | Toggles the microphone mute and returns the new state. |
+| Method          | Input            | Output             | Description                                                |
+| :-------------- | :--------------- | :----------------- | :--------------------------------------------------------- |
+| `ForceGame`     | `gameName` (`s`) | None               | Sets the game name.                                        |
+| `ClearOverride` | None             | None               | Removes the forced name and starts automatic detection.    |
+| `SetPaused`     | `paused` (`b`)   | None               | Pauses or resumes the presence.                            |
+| `TogglePause`   | None             | `paused` (`b`)     | Toggles the pause state and returns the new state.         |
+| `GetStatus`     | None             | `statusJson` (`s`) | Returns the status as JSON.                                |
+| `ToggleComms`   | None             | `target` (`s`)     | Toggles Quick-Comms and returns the window that has focus. |
+| `ToggleMicMute` | None             | `muted` (`b`)      | Toggles the microphone mute and returns the new state.     |
 
 ### Signals
 
-| Signal | Arguments | Description |
-|:---|:---|:---|
+| Signal          | Arguments          | Description                                                |
+| :-------------- | :----------------- | :--------------------------------------------------------- |
 | `StatusChanged` | `statusJson` (`s`) | Sent when the state, the game, or the pause state changes. |
 
 **Status JSON.** `GetStatus`, `StatusChanged`, and `geforcenow-presence status --json` use this format:
@@ -235,17 +235,17 @@ busctl --user call com.github.joshmckinney.GFNPresence \
 
 ## Package map
 
-| Package | Task |
-|:---|:---|
-| `main.go`, `cli.go` | Program start, single-instance lock, embedded translations, CLI commands |
-| `internal/presence` | Main loop, pause, overrides, button fallback |
-| `internal/detector` | Process and window detection, compositor watchers, embedded GNOME extension |
-| `internal/metadata`, `steam`, `gog`, `titlematch` | Artwork lookup and title matching |
-| `internal/discord` | IPC client, socket detection, application cache |
-| `internal/launcher` | GeForce NOW and Discord launchers, Game History dummy process |
-| `internal/comms` | Quick-Comms, on-screen indicator, microphone mute |
-| `internal/gamemode`, `gamepad` | Gaming Mode and controller shortcuts |
-| `internal/dbussvc` | D-Bus service and client functions |
-| `internal/config`, `i18n` | Settings and translations |
-| `internal/ui` | Tray, status icons, notifications |
-| `internal/updater` | Verified updater |
+| Package                                           | Task                                                                        |
+| :------------------------------------------------ | :-------------------------------------------------------------------------- |
+| `main.go`, `cli.go`                               | Program start, single-instance lock, embedded translations, CLI commands    |
+| `internal/presence`                               | Main loop, pause, overrides, button fallback                                |
+| `internal/detector`                               | Process and window detection, compositor watchers, embedded GNOME extension |
+| `internal/metadata`, `steam`, `gog`, `titlematch` | Artwork lookup and title matching                                           |
+| `internal/discord`                                | IPC client, socket detection, application cache                             |
+| `internal/launcher`                               | GeForce NOW and Discord launchers, Game History dummy process               |
+| `internal/comms`                                  | Quick-Comms, on-screen indicator, microphone mute                           |
+| `internal/gamemode`, `gamepad`                    | Gaming Mode and controller shortcuts                                        |
+| `internal/dbussvc`                                | D-Bus service and client functions                                          |
+| `internal/config`, `i18n`                         | Settings and translations                                                   |
+| `internal/ui`                                     | Tray, status icons, notifications                                           |
+| `internal/updater`                                | Verified updater                                                            |

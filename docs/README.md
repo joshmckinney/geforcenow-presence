@@ -1,7 +1,7 @@
 # Documentation index
 
 | I want to ... | Read |
-|:---|:---|
+| :--- | :--- |
 | Install the app and start it | [README](../README.md) |
 | Change a setting | [Configuration](CONFIGURATION.md) |
 | Fix a problem | [Troubleshooting](TROUBLESHOOTING.md) |

@@ -17,7 +17,7 @@ journalctl --user -u geforcenow-presence -e
 ## Index
 
 | Problem | Section |
-|:---|:---|
+| :--- | :--- |
 | The presence does not show in Discord | [No presence in Discord](#no-presence-in-discord) |
 | `doctor` finds no Discord socket | [No Discord socket](#no-discord-socket) |
 | The game is not detected, or the title is wrong | [Game not detected](#game-not-detected) |
