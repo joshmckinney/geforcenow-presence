@@ -183,7 +183,7 @@ func (d *Detector) DetectState() (running bool, game string) {
 
 	if strings.Contains(title, "Application Launch failed") ||
 		strings.Contains(title, "Application resource corrupted") {
-		log.Printf("⚠️ GFN error detected: %s", title)
+		log.Printf("Warning: GFN error detected: %s", title)
 		return true, ""
 	}
 
@@ -529,7 +529,7 @@ func (d *Detector) detectGFNWindow() (string, bool) {
 	if extReady {
 		if windows, ok := d.getWindowsExtension(); ok {
 			if title, found := selectGFNWindow(windows, detectBrowser); found {
-				d.setMethod("extension", "🔍 Window detection: using GNOME Shell extension D-Bus")
+				d.setMethod("extension", "Window detection: using GNOME Shell extension D-Bus")
 				return title, true
 			}
 		}
@@ -538,7 +538,7 @@ func (d *Detector) detectGFNWindow() (string, bool) {
 	// Method 2: Niri IPC (Wayland native on Niri)
 	if windows, ok := d.getWindowsNiri(); ok {
 		if title, found := selectGFNWindow(windows, detectBrowser); found {
-			d.setMethod("niri", "🔍 Window detection: using Niri IPC")
+			d.setMethod("niri", "Window detection: using Niri IPC")
 			return title, true
 		}
 	}
@@ -546,7 +546,7 @@ func (d *Detector) detectGFNWindow() (string, bool) {
 	// Method 3: Hyprland IPC (Wayland native on Hyprland)
 	if windows, ok := d.getWindowsHyprland(); ok {
 		if title, found := selectGFNWindow(windows, detectBrowser); found {
-			d.setMethod("hyprland", "🔍 Window detection: using Hyprland IPC")
+			d.setMethod("hyprland", "Window detection: using Hyprland IPC")
 			return title, true
 		}
 	}
@@ -554,7 +554,7 @@ func (d *Detector) detectGFNWindow() (string, bool) {
 	// Method 4: Sway IPC (Wayland native on Sway)
 	if windows, ok := d.getWindowsSway(); ok {
 		if title, found := selectGFNWindow(windows, detectBrowser); found {
-			d.setMethod("sway", "🔍 Window detection: using Sway IPC")
+			d.setMethod("sway", "Window detection: using Sway IPC")
 			return title, true
 		}
 	}
@@ -562,7 +562,7 @@ func (d *Detector) detectGFNWindow() (string, bool) {
 	// Method 5: KDE Plasma KWin Wayland via kdotool
 	if windows, ok := d.getWindowsKWin(); ok {
 		if title, found := selectGFNWindow(windows, detectBrowser); found {
-			d.setMethod("kwin", "🔍 Window detection: using KDE KWin (kdotool)")
+			d.setMethod("kwin", "Window detection: using KDE KWin (kdotool)")
 			return title, true
 		}
 	}
@@ -570,7 +570,7 @@ func (d *Detector) detectGFNWindow() (string, bool) {
 	// Method 6: xprop (XWayland / X11)
 	if windows, ok := d.getWindowsXprop(); ok {
 		if title, found := selectGFNWindow(windows, detectBrowser); found {
-			d.setMethod("xprop", "🔍 Window detection: using xprop")
+			d.setMethod("xprop", "Window detection: using xprop")
 			return title, true
 		}
 	}
@@ -578,7 +578,7 @@ func (d *Detector) detectGFNWindow() (string, bool) {
 	// Method 7: xdotool (X11)
 	if windows, ok := d.getWindowsXdotool(); ok {
 		if title, found := selectGFNWindow(windows, detectBrowser); found {
-			d.setMethod("xdotool", "🔍 Window detection: using xdotool")
+			d.setMethod("xdotool", "Window detection: using xdotool")
 			return title, true
 		}
 	}
@@ -590,9 +590,9 @@ func (d *Detector) detectGFNWindow() (string, bool) {
 	d.mu.RUnlock()
 	if !extReady && last != "none" && d.IsNativeGFNRunning() {
 		if isGNOME() {
-			d.setMethod("none", "⚠️ Cannot detect GFN window title. Please log out and back in to activate the GNOME Shell extension, then restart this program.")
+			d.setMethod("none", "Warning: Cannot detect GFN window title. Please log out and back in to activate the GNOME Shell extension, then restart this program.")
 		} else {
-			d.setMethod("none", "⚠️ Cannot detect GFN window title yet (waiting for an active GeForce NOW window).")
+			d.setMethod("none", "Warning: Cannot detect GFN window title yet (waiting for an active GeForce NOW window).")
 		}
 	}
 
@@ -624,7 +624,7 @@ func (d *Detector) ensureExtension() {
 	for _, name := range []string{"extension.js", "metadata.json"} {
 		embeddedData, err := extensionFiles.ReadFile(name)
 		if err != nil {
-			log.Printf("❌ Failed to read embedded %s: %v", name, err)
+			log.Printf("Failed to read embedded %s: %v", name, err)
 			return
 		}
 		existingData, err := os.ReadFile(filepath.Join(extDir, name))
@@ -635,30 +635,30 @@ func (d *Detector) ensureExtension() {
 	}
 
 	if needsInstall {
-		log.Println("📦 Installing/updating GNOME Shell extension for window title detection...")
+		log.Println("Installing/updating GNOME Shell extension for window title detection...")
 		if err := os.MkdirAll(extDir, 0755); err != nil {
-			log.Printf("❌ Failed to create extension directory: %v", err)
+			log.Printf("Failed to create extension directory: %v", err)
 			return
 		}
 
 		for _, name := range []string{"extension.js", "metadata.json"} {
 			data, err := extensionFiles.ReadFile(name)
 			if err != nil {
-				log.Printf("❌ Failed to read embedded %s: %v", name, err)
+				log.Printf("Failed to read embedded %s: %v", name, err)
 				return
 			}
 			if err := os.WriteFile(filepath.Join(extDir, name), data, 0644); err != nil {
-				log.Printf("❌ Failed to write %s: %v", name, err)
+				log.Printf("Failed to write %s: %v", name, err)
 				return
 			}
 		}
 
 		cmd := exec.Command("gnome-extensions", "enable", extensionUUID)
 		if out, err := cmd.CombinedOutput(); err != nil {
-			log.Printf("⚠️ gnome-extensions enable: %s (%v)", string(out), err)
+			log.Printf("Warning: gnome-extensions enable: %s (%v)", string(out), err)
 		}
 
-		log.Println("✅ Extension installed. It will activate after you log out and back in (or restart GNOME Shell).")
+		log.Println("Extension installed. It will activate after you log out and back in (or restart GNOME Shell).")
 	} else {
 		cmd := exec.Command("gnome-extensions", "enable", extensionUUID)
 		_, _ = cmd.CombinedOutput()
@@ -670,9 +670,9 @@ func (d *Detector) ensureExtension() {
 	d.extensionChecked = true
 	d.mu.Unlock()
 	if ready {
-		log.Println("✅ GNOME Shell extension D-Bus is active")
+		log.Println("GNOME Shell extension D-Bus is active")
 	} else {
-		log.Println("⚠️ GNOME Shell extension installed but not yet active (requires session restart)")
+		log.Println("Warning: GNOME Shell extension installed but not yet active (requires session restart)")
 	}
 }
 
@@ -719,7 +719,7 @@ func (d *Detector) getWindowsExtension() ([]windowInfo, bool) {
 		d.extensionReady = false
 		d.mu.Unlock()
 		if wasReady {
-			log.Println("⚠️ GNOME Shell extension D-Bus lost, falling back to other methods")
+			log.Println("Warning: GNOME Shell extension D-Bus lost, falling back to other methods")
 		}
 		return nil, false
 	}

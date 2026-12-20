@@ -395,7 +395,7 @@ func (l *Listener) SetBindings(b Bindings) {
 		dev.detector.SetBindings(b)
 	}
 	l.mu.Unlock()
-	log.Printf("🎮 Gamepad bindings updated (Modifier=%s, Comms=%s, MicMute=%s, Pause=%s)",
+	log.Printf("Gamepad bindings updated (Modifier=%s, Comms=%s, MicMute=%s, Pause=%s)",
 		ButtonDisplayLabel(b.Modifier),
 		ButtonDisplayLabel(b.QuickComms),
 		ButtonDisplayLabel(b.MicMute),
@@ -411,9 +411,9 @@ func (l *Listener) SetEnabled(enabled bool) {
 	}
 	if !enabled {
 		l.stopAllDevices()
-		log.Println("🎮 Gamepad shortcuts disabled")
+		log.Println("Gamepad shortcuts disabled")
 	} else {
-		log.Println("🎮 Gamepad shortcuts enabled")
+		log.Println("Gamepad shortcuts enabled")
 	}
 }
 
@@ -483,7 +483,7 @@ func (l *Listener) watchDevice(devPath string, dev *activeDevice, globalStop <-c
 	}
 	defer func() { _ = unix.Close(fd) }()
 
-	log.Printf("🎮 Gamepad connected for shortcuts: %s", devPath)
+	log.Printf("Gamepad connected for shortcuts: %s", devPath)
 	evSize := inputEventSize()
 	buf := make([]byte, evSize*16)
 	pollFds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}}
@@ -508,7 +508,7 @@ func (l *Listener) watchDevice(devPath string, dev *activeDevice, globalStop <-c
 			continue
 		}
 		if pollFds[0].Revents&(unix.POLLERR|unix.POLLHUP|unix.POLLNVAL) != 0 {
-			log.Printf("🎮 Gamepad disconnected: %s", devPath)
+			log.Printf("Gamepad disconnected: %s", devPath)
 			return
 		}
 		if pollFds[0].Revents&unix.POLLIN == 0 {

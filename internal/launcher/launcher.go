@@ -269,7 +269,7 @@ func IsProcessRunning(nameSubstr string) bool {
 // "pwa", "geforcenow-electron") or an optional custom command override.
 func LaunchGFN(opts ...string) bool {
 	if IsProcessRunning("GeForceNOW") {
-		log.Println("💡 GeForce NOW is already running (launch skipped)")
+		log.Println("GeForce NOW is already running (launch skipped)")
 		return true
 	}
 
@@ -295,7 +295,7 @@ func LaunchGFN(opts ...string) bool {
 		if launchGFNPWA() {
 			return true
 		}
-		log.Println("⚠️ No Chromium-based browser found for PWA mode, falling back to default browser...")
+		log.Println("Warning: No Chromium-based browser found for PWA mode, falling back to default browser...")
 		return launchGFNBrowser()
 	case "browser":
 		return launchGFNBrowser()
@@ -338,7 +338,7 @@ func launchGFNBrowser() bool {
 
 func launchFlatpakApp(label, appID string) bool {
 	if _, err := exec.LookPath("flatpak"); err != nil {
-		log.Printf("⚠️ flatpak not found; cannot launch %s (%s)", label, appID)
+		log.Printf("Warning: flatpak not found; cannot launch %s (%s)", label, appID)
 		return false
 	}
 	return startAndReap(label+" Flatpak ("+appID+")", "flatpak", "run", appID)
@@ -353,15 +353,15 @@ func launchCustomCommand(label, rawCmd string) bool {
 }
 
 func startAndReap(label string, name string, args ...string) bool {
-	log.Printf("🚀 Launching %s...", label)
+	log.Printf("Launching %s...", label)
 	cmd := exec.Command(name, args...)
 	if err := cmd.Start(); err != nil {
-		log.Printf("❌ Failed to launch %s: %v", label, err)
+		log.Printf("Failed to launch %s: %v", label, err)
 		return false
 	}
 	go func() {
 		if err := cmd.Wait(); err != nil {
-			log.Printf("ℹ️ %s process exited: %v", label, err)
+			log.Printf("ℹ%s process exited: %v", label, err)
 		}
 	}()
 	return true
@@ -371,7 +371,7 @@ func startAndReap(label string, name string, args ...string) bool {
 // Optional args: preferred client ID ("auto", "vesktop", "discord", "equibop", ...) and customCmd.
 func LaunchDiscord(opts ...string) bool {
 	if IsDiscordRunning() {
-		log.Println("💡 Discord / Vesktop is already running (launch skipped)")
+		log.Println("Discord / Vesktop is already running (launch skipped)")
 		return true
 	}
 
@@ -409,7 +409,7 @@ func LaunchDiscord(opts ...string) bool {
 		}
 	}
 
-	log.Println("⚠️ Discord / Vesktop not found in standard locations or Flatpak")
+	log.Println("Warning: Discord / Vesktop not found in standard locations or Flatpak")
 	return false
 }
 

@@ -54,7 +54,7 @@ func signalEvent(events chan<- struct{}) {
 }
 
 func (d *Detector) watchNiri(socket string, stop <-chan struct{}, events chan<- struct{}) {
-	log.Println("⚡ Event-driven window watcher active (Niri event-stream)")
+	log.Println("Event-driven window watcher active (Niri event-stream)")
 	for {
 		select {
 		case <-stop:
@@ -120,7 +120,7 @@ func findHyprlandEventSocket(sig string) string {
 }
 
 func (d *Detector) watchHyprland(sockPath string, stop <-chan struct{}, events chan<- struct{}) {
-	log.Println("⚡ Event-driven window watcher active (Hyprland socket2)")
+	log.Println("Event-driven window watcher active (Hyprland socket2)")
 	for {
 		select {
 		case <-stop:
@@ -170,7 +170,7 @@ func (d *Detector) watchHyprland(sockPath string, stop <-chan struct{}, events c
 }
 
 func (d *Detector) watchSway(stop <-chan struct{}, events chan<- struct{}) {
-	log.Println("⚡ Event-driven window watcher active (Sway window subscribe)")
+	log.Println("Event-driven window watcher active (Sway window subscribe)")
 	for {
 		select {
 		case <-stop:
@@ -242,7 +242,7 @@ func (d *Detector) watchGNOME(stop <-chan struct{}, events chan<- struct{}) {
 	conn.Signal(ch)
 	defer conn.RemoveSignal(ch)
 
-	log.Println("⚡ Event-driven window watcher active (GNOME Shell D-Bus signal)")
+	log.Println("Event-driven window watcher active (GNOME Shell D-Bus signal)")
 	for {
 		select {
 		case <-stop:

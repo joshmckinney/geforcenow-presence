@@ -1,0 +1,12 @@
+config:
+  default: true
+  # Long lines are normal in tables and in command examples.
+  MD013: false
+  # The README header uses HTML for layout.
+  MD033: false
+  MD041: false
+  # Mermaid and tables use repeated headings in different sections.
+  MD024:
+    siblings_only: true
+  # Allow "> **Note:**" blocks.
+  MD028: false

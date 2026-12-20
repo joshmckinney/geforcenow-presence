@@ -98,7 +98,7 @@ func (c *AppsCache) GetApps(forceDownload bool) []DiscordApp {
 	// Fetch from API
 	apps, err := c.fetchFromAPI()
 	if err != nil {
-		log.Printf("⚠️ Error fetching Discord apps: %v", err)
+		log.Printf("Error fetching Discord apps: %v", err)
 		return c.apps
 	}
 
@@ -106,7 +106,7 @@ func (c *AppsCache) GetApps(forceDownload bool) []DiscordApp {
 	c.lastFetch = time.Now()
 	c.saveToFile()
 
-	log.Printf("✅ Discord apps cache updated (%d apps)", len(apps))
+	log.Printf("Discord apps cache updated (%d apps)", len(apps))
 	return c.apps
 }
 
@@ -141,12 +141,12 @@ func (c *AppsCache) saveToFile() {
 		return
 	}
 	if err := os.WriteFile(c.cacheFile, data, 0644); err != nil {
-		log.Printf("⚠️ Error writing apps cache: %v", err)
+		log.Printf("Error writing apps cache: %v", err)
 	}
 }
 
 func (c *AppsCache) fetchFromAPI() ([]DiscordApp, error) {
-	log.Println("⬇️ Downloading Discord detectable apps...")
+	log.Println("Downloading Discord detectable apps...")
 
 	req, err := http.NewRequest("GET", discordDetectableURL, nil)
 	if err != nil {

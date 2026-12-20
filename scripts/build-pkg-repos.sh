@@ -102,4 +102,4 @@ sudo apt update &amp;&amp; sudo apt install geforcenow-presence</pre>
 </html>
 EOF
 
-echo "✅ Signed RPM and APT repositories generated in ${OUT_DIR}/"
+echo "Signed RPM and APT repositories generated in ${OUT_DIR}/"

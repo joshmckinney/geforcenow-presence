@@ -4,7 +4,7 @@
 
 Use GitHub's private vulnerability reporting:
 
-https://github.com/joshmckinney/geforcenow-presence/security/advisories/new
+<https://github.com/joshmckinney/geforcenow-presence/security/advisories/new>
 
 Do not open a public issue, pull request, or discussion for a security
 vulnerability before a fix is released.

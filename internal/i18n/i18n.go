@@ -51,7 +51,7 @@ func LoadLocale(langDir, lang string) {
 		target, err = readLocaleMap(langDir, "en")
 	}
 	if err != nil {
-		log.Printf("⚠️ Could not load any locale file from %s", langDir)
+		log.Printf("Warning: Could not load any locale file from %s", langDir)
 	} else {
 		for k, v := range target {
 			loaded[k] = v
@@ -72,7 +72,7 @@ func readLocaleMap(langDir, lang string) (map[string]string, error) {
 		if data, err := os.ReadFile(path); err == nil {
 			var parsed map[string]string
 			if err := json.Unmarshal(data, &parsed); err != nil {
-				log.Printf("⚠️ Error parsing locale file %s: %v", path, err)
+				log.Printf("Error parsing locale file %s: %v", path, err)
 				return nil, err
 			}
 			return parsed, nil
@@ -88,7 +88,7 @@ func readLocaleMap(langDir, lang string) (map[string]string, error) {
 		if data, err := fs.ReadFile(fsys, fileName); err == nil {
 			var parsed map[string]string
 			if err := json.Unmarshal(data, &parsed); err != nil {
-				log.Printf("⚠️ Error parsing embedded locale %s: %v", fileName, err)
+				log.Printf("Error parsing embedded locale %s: %v", fileName, err)
 				return nil, err
 			}
 			return parsed, nil

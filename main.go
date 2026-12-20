@@ -74,7 +74,7 @@ func main() {
 
 	lockFile := getLockFilePath()
 	if !acquireLock(lockFile) {
-		log.Println("⚠️ Another instance is already running. Exiting.")
+		log.Println("Warning: Another instance is already running. Exiting.")
 		os.Exit(0)
 	}
 	defer releaseLock(lockFile)
@@ -87,7 +87,7 @@ func main() {
 		*delay = settings.StartupDelay
 	}
 	if *delay > 0 {
-		log.Printf("⏳ Waiting %d seconds before starting...", *delay)
+		log.Printf("Waiting %d seconds before starting...", *delay)
 		time.Sleep(time.Duration(*delay) * time.Second)
 	}
 
@@ -98,7 +98,7 @@ func main() {
 	langDir := filepath.Join(assetDir, "lang")
 	lang := i18n.DetectLanguageForDir(settings.Language, langDir)
 	i18n.LoadLocale(langDir, lang)
-	log.Printf("🌐 Language: %s", lang)
+	log.Printf("Language: %s", lang)
 
 	if settings.StartDiscordOnLaunch {
 		launcher.LaunchDiscord(settings.DiscordClient, settings.DiscordLaunchCommand)
@@ -140,7 +140,7 @@ func main() {
 				if launcher.LaunchDiscord(s.DiscordClient, s.DiscordLaunchCommand) {
 					comms.ShowOSD(
 						i18n.T("tray_title", "GeForce NOW Presence"),
-						i18n.T("launching_discord", "🚀 Launching Discord..."),
+						i18n.T("launching_discord", "Launching Discord..."),
 						"applications-internet",
 					)
 					return "launched", nil
@@ -148,7 +148,7 @@ func main() {
 			}
 			return "", err
 		}
-		log.Printf("💬 Quick-Comms focused: %s", target)
+		log.Printf("Quick-Comms focused: %s", target)
 		return target, nil
 	}
 
@@ -170,7 +170,7 @@ func main() {
 				"audio-input-microphone-symbolic",
 			)
 		}
-		log.Printf("🎙️ Microphone muted=%v", muted)
+		log.Printf("Microphone muted=%v", muted)
 		return muted, nil
 	}
 
@@ -204,7 +204,7 @@ func main() {
 	})
 	var dbusChan <-chan string
 	if err != nil {
-		log.Printf("⚠️ DBus service could not start: %v", err)
+		log.Printf("Warning: DBus service could not start: %v", err)
 	} else {
 		defer dbusSvc.Close()
 		dbusChan = dbusSvc.OverrideChan
@@ -237,11 +237,11 @@ func main() {
 		switch act {
 		case gamepad.ActionToggleComms:
 			if _, err := handleQuickComms(); err != nil {
-				log.Printf("⚠️ Gamepad Quick-Comms failed: %v", err)
+				log.Printf("Warning: Gamepad Quick-Comms failed: %v", err)
 			}
 		case gamepad.ActionToggleMicMute:
 			if _, err := handleToggleMicMute(); err != nil {
-				log.Printf("⚠️ Gamepad mic mute failed: %v", err)
+				log.Printf("Warning: Gamepad mic mute failed: %v", err)
 			}
 		case gamepad.ActionTogglePause:
 			next := !pm.IsPaused()
@@ -294,7 +294,7 @@ func main() {
 						globalOverrideChan <- ""
 					}
 					triggerRefresh()
-					log.Printf("🙈 Added %q to ignored_games via tray", target)
+					log.Printf("Added %q to ignored_games via tray", target)
 					ui.ShowMessage(
 						i18n.T("tray_title", "GeForce NOW Presence"),
 						fmt.Sprintf(i18n.T("game_hidden_notice", "Hidden %s from Discord Presence"), target),
@@ -316,7 +316,7 @@ func main() {
 						globalOverrideChan <- ""
 					}
 					triggerRefresh()
-					log.Printf("✏️ Saved permanent game override: %q -> %q", raw, cleanNew)
+					log.Printf("Saved permanent game override: %q -> %q", raw, cleanNew)
 					ui.ShowMessage(
 						i18n.T("tray_title", "GeForce NOW Presence"),
 						fmt.Sprintf(i18n.T("game_override_saved", "Saved title override: %s → %s"), raw, cleanNew),
@@ -326,14 +326,14 @@ func main() {
 				go func() {
 					sock, err := pm.TestPresence(triggerRefresh)
 					if err != nil {
-						log.Printf("❌ Test Discord Presence failed: %v", err)
+						log.Printf("Error: Test Discord Presence failed: %v", err)
 						ui.ShowMessage(
 							i18n.T("tray_title", "GeForce NOW Presence"),
 							fmt.Sprintf(i18n.T("test_presence_failed", "Discord / Vesktop RPC test failed: %s"), err.Error()),
 						)
 						return
 					}
-					log.Printf("✅ Test Discord Presence succeeded via %s", sock)
+					log.Printf("Test Discord Presence succeeded via %s", sock)
 					ui.ShowMessage(
 						i18n.T("tray_title", "GeForce NOW Presence"),
 						fmt.Sprintf(i18n.T("test_presence_ok", "Discord / Vesktop RPC connected (%s)"), filepath.Base(sock)),
@@ -351,7 +351,7 @@ func main() {
 				s := configMgr.GetSettings()
 				s.Language = lang
 				configMgr.SetSettings(s)
-				log.Printf("🌐 Language changed to %s. Restarting...", lang)
+				log.Printf("Language changed to %s. Restarting...", lang)
 				restartApp()
 			case val := <-uiActs.SetInterval:
 				s := configMgr.GetSettings()
@@ -362,13 +362,13 @@ func main() {
 				case intervalChan <- time.Duration(val) * time.Second:
 				default:
 				}
-				log.Printf("⏱️ Polling interval set to %ds", val)
+				log.Printf("Polling interval set to %ds", val)
 			case val := <-uiActs.SetDelay:
 				s := configMgr.GetSettings()
 				s.StartupDelay = val
 				configMgr.SetSettings(s)
 				ui.UpdateDelayItems(val)
-				log.Printf("⏳ Startup delay set to %ds", val)
+				log.Printf("Startup delay set to %ds", val)
 			case <-uiActs.OpenConfigDir:
 				openConfigDir(configDir)
 			case val := <-uiActs.ToggleAutoStart:
@@ -377,7 +377,7 @@ func main() {
 				s := configMgr.GetSettings()
 				s.EnableGameHistory = val
 				configMgr.SetSettings(s)
-				log.Printf("🛡️ Game History support %s", func() string {
+				log.Printf("Game History support %s", func() string {
 					if val {
 						return "enabled"
 					}
@@ -391,7 +391,7 @@ func main() {
 				case refreshChan <- struct{}{}:
 				default:
 				}
-				log.Printf("💬 'Playing on GeForce NOW' status %s", func() string {
+				log.Printf("'Playing on GeForce NOW' status %s", func() string {
 					if val {
 						return "enabled"
 					}
@@ -406,7 +406,7 @@ func main() {
 				case refreshChan <- struct{}{}:
 				default:
 				}
-				log.Printf("🌐 Browser / PWA GeForce NOW detection %s", func() string {
+				log.Printf("Browser / PWA GeForce NOW detection %s", func() string {
 					if val {
 						return "enabled"
 					}
@@ -420,7 +420,7 @@ func main() {
 				case refreshChan <- struct{}{}:
 				default:
 				}
-				log.Printf("🔘 'View on Steam' button %s", func() string {
+				log.Printf("'View on Steam' button %s", func() string {
 					if val {
 						return "enabled"
 					}
@@ -434,7 +434,7 @@ func main() {
 					s.UpdateChannel = updater.ChannelStable
 				}
 				configMgr.SetSettings(s)
-				log.Printf("🧪 Update channel set to: %s", s.UpdateChannel)
+				log.Printf("Update channel set to: %s", s.UpdateChannel)
 				ui.HideUpdateAvailable()
 				go func(beta bool) {
 					if newTag, err := updater.CheckForUpdateWithChannel(version, beta); err == nil && newTag != "" {
@@ -446,18 +446,18 @@ func main() {
 				s.InhibitIdleOnGame = val
 				configMgr.SetSettings(s)
 				pm.SyncGameMode()
-				log.Printf("🛡️ Gaming Mode idle inhibit: %v", val)
+				log.Printf("Gaming Mode idle inhibit: %v", val)
 			case val := <-uiActs.ToggleAutoPauseMedia:
 				s := configMgr.GetSettings()
 				s.AutoPauseMedia = val
 				configMgr.SetSettings(s)
-				log.Printf("🎵 Gaming Mode auto-pause media: %v", val)
+				log.Printf("Gaming Mode auto-pause media: %v", val)
 			case val := <-uiActs.TogglePerfPower:
 				s := configMgr.GetSettings()
 				s.PerformancePowerProfile = val
 				configMgr.SetSettings(s)
 				pm.SyncGameMode()
-				log.Printf("⚡ Gaming Mode performance power profile: %v", val)
+				log.Printf("Gaming Mode performance power profile: %v", val)
 			case val := <-uiActs.ToggleGamepadChords:
 				s := configMgr.GetSettings()
 				s.EnableGamepadChords = val
@@ -474,7 +474,7 @@ func main() {
 				case refreshChan <- struct{}{}:
 				default:
 				}
-				log.Printf("⏸️ Presence %s", func() string {
+				log.Printf("Presence %s", func() string {
 					if val {
 						return "paused"
 					}
@@ -484,12 +484,12 @@ func main() {
 				s := configMgr.GetSettings()
 				s.DiscordClient = client
 				configMgr.SetSettings(s)
-				log.Printf("💬 Preferred Discord client set to: %s", client)
+				log.Printf("Preferred Discord client set to: %s", client)
 			case gfnClient := <-uiActs.SetGFNClient:
 				s := configMgr.GetSettings()
 				s.GFNClient = gfnClient
 				configMgr.SetSettings(s)
-				log.Printf("🎮 Preferred GeForce NOW client set to: %s", gfnClient)
+				log.Printf("Preferred GeForce NOW client set to: %s", gfnClient)
 			case <-uiActs.UpdateClicked:
 				go func() {
 					includeBeta := updater.IsBetaChannel(configMgr.GetSettings().UpdateChannel)
@@ -499,7 +499,7 @@ func main() {
 					)
 					res, err := updater.ApplyUpdateWithChannel(version, false, includeBeta)
 					if err != nil {
-						log.Printf("⚠️ In-app update failed: %v (opening releases page)", err)
+						log.Printf("Warning: In-app update failed: %v (opening releases page)", err)
 						ui.ShowMessage(
 							i18n.T("update_check_title", "Update Check"),
 							fmt.Sprintf(i18n.T("update_failed", "Automatic update failed (%s). Opening releases page..."), err.Error()),
@@ -529,9 +529,9 @@ func main() {
 				}
 				configMgr.SetSettings(s)
 				ui.RebuildIcons(s.StatusColors)
-				log.Printf("🎨 Colors updated: %v", colors)
+				log.Printf("Colors updated: %v", colors)
 			case <-uiActs.CheckUpdates:
-				log.Println("🔍 Manual update check requested")
+				log.Println("Manual update check requested")
 				go func() {
 					includeBeta := updater.IsBetaChannel(configMgr.GetSettings().UpdateChannel)
 					newTag, err := updater.CheckForUpdateWithChannel(version, includeBeta)
@@ -569,15 +569,15 @@ func main() {
 	go func() {
 		select {
 		case <-sigChan:
-			log.Printf("📛 Received signal, shutting down")
+			log.Printf("Received signal, shutting down")
 		case <-uiActs.QuitChan:
-			log.Printf("📛 User requested exit via Tray")
+			log.Printf("User requested exit via Tray")
 		}
 		close(stop)
 	}()
 
 	pm.Run(stop, globalOverrideChan, intervalChan, refreshChan)
-	log.Println("👋 GeForce NOW Rich Presence stopped")
+	log.Println("GeForce NOW Rich Presence stopped")
 }
 
 func getPaths() (string, string, string) {
@@ -708,7 +708,7 @@ func restartApp() {
 
 	exe, _ := os.Executable()
 	if err := exec.Command(exe).Start(); err != nil {
-		log.Printf("❌ Failed to start process: %v", err)
+		log.Printf("Failed to start process: %v", err)
 	}
 	os.Exit(0)
 }
@@ -719,7 +719,7 @@ func openConfigDir(path string) {
 
 func openURL(url string) {
 	if err := exec.Command("xdg-open", url).Start(); err != nil {
-		log.Printf("❌ Failed to open URL/Path: %v", err)
+		log.Printf("Failed to open URL/Path: %v", err)
 	}
 }
 
@@ -740,7 +740,7 @@ func toggleAutoStart(enable bool) {
 		}
 		cmd := exec.Command("systemctl", "--user", action, "geforcenow-presence")
 		if err := cmd.Run(); err == nil {
-			log.Printf("✅ Auto-start %sd (systemd)", action)
+			log.Printf("Auto-start %sd (systemd)", action)
 			return
 		}
 	}
@@ -755,9 +755,9 @@ func toggleAutoStart(enable bool) {
 
 	if !enable {
 		if err := os.Remove(desktopPath); err != nil && !os.IsNotExist(err) {
-			log.Printf("❌ Failed to remove XDG autostart entry: %v", err)
+			log.Printf("Failed to remove XDG autostart entry: %v", err)
 		} else {
-			log.Println("✅ Auto-start disabled (XDG autostart)")
+			log.Println("Auto-start disabled (XDG autostart)")
 		}
 		return
 	}
@@ -767,13 +767,13 @@ func toggleAutoStart(enable bool) {
 		exe = "geforcenow-presence"
 	}
 	if err := os.MkdirAll(autostartDir, 0755); err != nil {
-		log.Printf("❌ Failed to create autostart dir: %v", err)
+		log.Printf("Failed to create autostart dir: %v", err)
 		return
 	}
 	entry := fmt.Sprintf("[Desktop Entry]\nType=Application\nName=GeForce NOW Rich Presence\nComment=Discord Rich Presence for GeForce NOW\nExec=%s --delay 5\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", exe)
 	if err := os.WriteFile(desktopPath, []byte(entry), 0644); err != nil {
-		log.Printf("❌ Failed to write XDG autostart entry: %v", err)
+		log.Printf("Failed to write XDG autostart entry: %v", err)
 	} else {
-		log.Printf("✅ Auto-start enabled (XDG autostart: %s)", desktopPath)
+		log.Printf("Auto-start enabled (XDG autostart: %s)", desktopPath)
 	}
 }

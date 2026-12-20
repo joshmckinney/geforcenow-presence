@@ -552,11 +552,11 @@ func runCLIUpdate(args []string) int {
 		return 0
 	}
 
-	fmt.Printf("✅ %s\n", res.Message)
+	fmt.Printf("%s\n", res.Message)
 	if res.NeedsRestart {
 		if exec.Command("systemctl", "--user", "is-active", "--quiet", "geforcenow-presence").Run() == nil {
 			if err := exec.Command("systemctl", "--user", "restart", "geforcenow-presence").Run(); err == nil {
-				fmt.Println("🔄 Restarted geforcenow-presence user service.")
+				fmt.Println("Restarted geforcenow-presence user service.")
 			}
 		}
 	}
@@ -573,7 +573,7 @@ func runCLITest() int {
 
 	rpc := discord.NewRPC(clientID)
 	if err := rpc.Connect(); err != nil {
-		fmt.Fprintf(os.Stderr, "❌ Discord / Vesktop RPC connection failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: Discord / Vesktop RPC connection failed: %v\n", err)
 		return 1
 	}
 	defer rpc.Close()
@@ -587,10 +587,10 @@ func runCLITest() int {
 		StartTime:  time.Now().Unix(),
 	}
 	if err := rpc.SetActivity(os.Getpid(), act); err != nil {
-		fmt.Fprintf(os.Stderr, "❌ SET_ACTIVITY failed on %s: %v\n", sock, err)
+		fmt.Fprintf(os.Stderr, "Error: SET_ACTIVITY failed on %s: %v\n", sock, err)
 		return 1
 	}
-	fmt.Printf("✅ Discord / Vesktop RPC connected via %s (holding test status for 5s...)\n", sock)
+	fmt.Printf("Discord / Vesktop RPC connected via %s (holding test status for 5s...)\n", sock)
 	time.Sleep(5 * time.Second)
 	_ = rpc.ClearActivity(os.Getpid())
 	return 0
