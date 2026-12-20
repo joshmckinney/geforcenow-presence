@@ -50,15 +50,33 @@ function isCommsWindow(win, preferredClient) {
     return COMMS_HINTS.some(h => cls.includes(h) || title.endsWith(`- ${h}`) || title === h);
 }
 
+function _extractHostname(value) {
+    const raw = (value || '').trim().toLowerCase();
+    if (!raw) {
+        return '';
+    }
+
+    try {
+        return new URL(raw).hostname.toLowerCase();
+    } catch (_) {
+        try {
+            return new URL(`https://${raw}`).hostname.toLowerCase();
+        } catch (_) {
+            return '';
+        }
+    }
+}
+
 function isGFNWindow(win) {
     const cls = (win.get_wm_class() || '').toLowerCase();
     const title = (win.get_title() || '').toLowerCase();
     if (cls.includes('geforcenow-presence') || title.includes('geforcenow-presence')) {
         return false;
     }
+    const clsHost = _extractHostname(cls);
     return cls.includes('geforce') ||
         cls.includes('geforcenow') ||
-        cls.includes('play.geforcenow.com') ||
+        clsHost === 'play.geforcenow.com' ||
         title.includes('geforce now');
 }
 
