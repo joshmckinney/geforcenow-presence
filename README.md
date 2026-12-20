@@ -1,108 +1,113 @@
 <div align="center">
   <h1>GeForce NOW Rich Presence for Discord (Linux)</h1>
   <p>
-    Automatically display the game you are playing on <a href="https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo">GeForce NOW</a>
-    as your Discord Rich Presence on Linux, with game artwork and elapsed playtime.
+    Show the game that you play on <a href="https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo">GeForce NOW</a>
+    as your Discord Rich Presence on Linux. The presence includes game artwork and the play time.
   </p>
 
   [![Latest Release](https://img.shields.io/github/v/release/joshmckinney/geforcenow-presence?style=for-the-badge&color=00C853&logo=github)](https://github.com/joshmckinney/geforcenow-presence/releases/latest)
   [![Downloads](https://img.shields.io/github/downloads/joshmckinney/geforcenow-presence/total?style=for-the-badge&color=2962FF&logo=github)](https://github.com/joshmckinney/geforcenow-presence/releases)
   <br>
   [![CI](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/ci.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/ci.yml)
-  [![Test](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/test.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/test.yml)
-  [![Build](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/build.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/build.yml)
-  [![Lint](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/lint.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/lint.yml)
   [![Security](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/security.yml/badge.svg)](https://github.com/joshmckinney/geforcenow-presence/actions/workflows/security.yml)
+  [![License: MIT](https://img.shields.io/github/license/joshmckinney/geforcenow-presence)](LICENSE)
 </div>
+
+---
+
+## Quick start
+
+On Fedora, RHEL, or openSUSE, do these steps:
+
+```bash
+sudo curl -fsSL https://joshmckinney.github.io/geforcenow-presence/geforcenow-presence.repo -o /etc/yum.repos.d/geforcenow-presence.repo
+sudo dnf install geforcenow-presence
+systemctl --user enable --now geforcenow-presence
+geforcenow-presence doctor
+```
+
+For Debian and Ubuntu, see [Installation](#installation). Open GeForce NOW and start a game. Your Discord profile changes in a few seconds. If it does not change, see [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 ---
 
 ## Features
 
-- **Multi-client Discord support** — Works with official Discord (native RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native & Flatpak via arRPC), [Equibop](https://github.com/Equicord/Equibop), and other IPC/arRPC-compatible clients.
-- **Quick-Comms & PipeWire mic mute** — One-keystroke or gamepad toggle (`geforcenow-presence comms` / `mute`) that pops Vesktop/Discord as a floating overlay right over GeForce NOW (and restores its original tiling/workspace on toggle-back in Niri and GNOME Wayland, with native IPC switching on Hyprland, Sway, KDE, and X11) plus global PipeWire/PulseAudio mic mute with a fullscreen-visible `wlr-layer-shell` / GNOME Shell OSD pill.
-- **Automatic Gaming Mode** — While a GeForce NOW game is active, automatically inhibits desktop screen lock/idle (essential for gamepad play), optionally pauses active MPRIS music players and resumes them on exit, optionally holds `performance` power profile via `power-profiles-daemon`, and runs optional `on_game_start_command` / `on_game_stop_command` hooks.
-- **Pure-Go Gamepad Shortcuts** — Hold `Guide + LB` (Quick-Comms), `Guide + RB` (Mic Mute), or `Guide + Back` (Pause Presence) directly from any standard Linux controller (`/dev/input/event*`)—with live custom button remapping right from the system tray (`Gamepad Bindings`) or `app_settings.json`.
-- **Automatic & instant game detection** — Detects both the official GeForce NOW Flatpak and **Browser / PWA** sessions (Chrome, Chromium, Edge, Brave, Firefox, Vivaldi) with event-driven instant updates on Niri, Hyprland, Sway, and GNOME Wayland, plus KDE Plasma (`kdotool` / XWayland) and X11 support.
-- **Box art, Discord app icons & clickable buttons** — Looks up crisp Steam box art (`library_600x900.jpg` with `header.jpg` fallback), GOG covers + store links, and official Discord app icons (covering titles from other storefronts as well with zero API keys), caches lookups to disk, uses strict sequel-aware matching (`titlematch`) for Discord Client IDs, and optionally shows **"View on Steam"** or **"View on GOG"** buttons.
-- **Zero-JSON system tray & persistent config** — Pause/resume presence, **Hide This Game**, **Fix Game Title / Artwork…**, or **Test Discord Presence** in one click, pick your preferred **Discord Client** (`Auto`, `Discord`, `Vesktop`, `Equibop`, `Legcord`) and **GeForce NOW Client** (`Auto`, `Official Flatpak`, `Browser`, `Browser PWA`, `GeForce NOW Electron`), manage polling interval, startup delay, status icon colors, language (17 embedded locales), browser/PWA detection, auto-start, and PGP + SHA-256 verified in-app updates (stable or beta).
-- **Optional 30-day Game History** — Spoofs the matched game executable via a lightweight dummy process so official Discord records GeForce NOW sessions in activity history (disabled by default).
-- **CLI, Waybar & diagnostics** — Control the running daemon (`status --json`, `status --waybar`, `pause`, `resume`, `toggle`, `force`, `clear`) over session D-Bus, apply verified updates (`update`), run `geforcenow-presence doctor` for instant troubleshooting, and receive native Freedesktop desktop notifications.
-- **XDG-compliant & lightweight** — Compiled Go binary with a systemd user service and single-instance lock file.
+- **Game detection.** The app finds games in the official GeForce NOW Flatpak, in Electron wrappers, and in browser or PWA sessions. On Niri, Hyprland, Sway, and GNOME Wayland, window events update the presence at once. KDE Plasma and X11 are also supported.
+- **Artwork and buttons.** The app gets box art from Steam and GOG. It also uses Discord application icons. The presence can show a **View on Steam** or **View on GOG** button. You do not need an API key.
+- **Discord clients.** The app works with Discord (RPM, DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop), [Equibop](https://github.com/Equicord/Equibop), Legcord, and other IPC or arRPC clients.
+- **Quick-Comms and microphone mute.** One key press or controller button combination shows Discord above your game. Another one mutes your microphone. An on-screen indicator is visible above fullscreen games.
+- **Gaming Mode.** The app prevents the screen lock. It can pause your music and hold the performance power profile. It can also run your own commands at game start and game end.
+- **Controller shortcuts.** Hold `Guide + LB` for Quick-Comms. Hold `Guide + RB` to mute the microphone. Hold `Guide + Back` to pause the presence. You can change the buttons.
+- **Tray and CLI.** Use the tray menu to pause the presence, correct a game title, hide a game, or change settings. Use the [CLI](#cli-and-waybar) in scripts and in Waybar.
+- **Verified updates.** The updater checks a PGP signature and a SHA-256 checksum before it installs a release. You can select the stable or the beta channel.
+- **Languages.** The app has 17 languages. An optional 30-day Discord game history is available.
 
 ---
 
 ## Requirements
 
-| Requirement | Details |
+| Item | Details |
 |:---|:---|
-| **OS** | Linux (tested on Fedora 43–45 with KDE Plasma, Niri, and GNOME) |
-| **GeForce NOW** | [Official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`), **Browser / PWA** (`play.geforcenow.com` in Chrome, Chromium, Edge, Brave, Firefox, Vivaldi), or 3rd-party Electron wrappers (`geforcenow-electron`, `geforce-infinity`) |
-| **Discord Client** | Official Discord (RPM/DEB, Flatpak, Snap), [Vesktop](https://github.com/Vencord/Vesktop) (native or Flatpak), [Equibop](https://github.com/Equicord/Equibop), Legcord, ArmCord, WebCord, or Dorion |
-| **Desktop / Compositor** | KDE Plasma (Wayland/XWayland), Niri, Hyprland, Sway, GNOME (Wayland), or X11 |
-| **Build Dependencies** *(source builds only)* | Go 1.25+, GTK3 & Ayatana AppIndicator dev headers:<br>• Debian/Ubuntu: `libgtk-3-dev libayatana-appindicator3-dev`<br>• Fedora/RHEL: `gtk3-devel libayatana-appindicator-gtk3-devel` |
+| Operating system | Linux. The project tests on Fedora 43 to 45 with KDE Plasma, Niri, and GNOME. |
+| GeForce NOW | The [official NVIDIA Flatpak](https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo) (`com.nvidia.geforcenow`), a browser or PWA session at `play.geforcenow.com`, or an Electron wrapper (`geforcenow-electron`, `geforce-infinity`). |
+| Browsers | Chrome, Chromium, Edge, Brave, Firefox, LibreWolf, Zen, Vivaldi, Opera, Thorium, Floorp, and Waterfox. This includes installed PWAs. |
+| Discord client | Discord, Vesktop, Equibop, Legcord, ArmCord, WebCord, or Dorion. |
+| Desktop | KDE Plasma (Wayland or XWayland), Niri, Hyprland, Sway, GNOME (Wayland), or X11. |
+| Source build only | Go 1.25 or later, and the GTK3 and Ayatana AppIndicator development headers. See [Building](docs/BUILDING_AND_RELEASING.md#prerequisites). |
 
-> **Notes:**
-> - **Browser & PWA sessions:** Supported out of the box for Chrome, Chromium, Edge, Brave, Firefox, and Vivaldi (including installed `play.geforcenow.com` PWAs). Toggle **Detect GeForce NOW in Browser / PWA** in the tray menu (or `"detect_browser_gfn"` in `app_settings.json`) to restrict detection strictly to the Flatpak app.
-> - **Vesktop / arRPC:** Ensure **Enable Rich Presence (arRPC)** is enabled in Vesktop settings. Optional 30-day **Game History** (dummy process spoofing) only applies to the official Discord desktop client, as Vesktop uses web-based arRPC rather than local process scanning.
-> - **Multiple Discord / GeForce NOW clients:** Choose your preferred launch targets under **Configuration → Discord Client** (`auto`, `discord`, `vesktop`, `equibop`, `legcord`) and **Configuration → GeForce NOW Client** (`auto`, `flatpak`, `browser`, `pwa`, `geforcenow-electron`), or set `"discord_launch_command"` / `"gfn_launch_command"` in `~/.config/geforcenow-presence/app_settings.json` for custom wrappers or flags.
-> - **Ignored games, overrides & lifecycle hooks:** Use the tray (**Hide This Game** / **Fix Game Title / Artwork…**) or configure `"ignored_games"`, `"game_overrides"`, `"custom_client_id"`, `"on_game_start_command"`, and `"on_game_stop_command"` (receives `GFN_GAME` and `GFN_EVENT`) in `~/.config/geforcenow-presence/app_settings.json`.
-> - **Localized Discord status:** The `"Playing on GeForce NOW"` status line automatically matches your active UI language. To pin a specific string (e.g., English on international servers), set `"custom_gfn_status"` in `~/.config/geforcenow-presence/app_settings.json`.
+> **Note:** For Vesktop and Equibop, turn on **Enable Rich Presence (arRPC)** in the client settings. The optional 30-day game history works only with the official Discord client.
 
 ---
 
 ## Installation
 
-### Native Package Repositories (Recommended — Automatic OS Updates)
+### Package repositories (recommended)
 
-Add the GPG-signed repository once so `dnf upgrade`, `apt upgrade`, GNOME Software, and KDE Discover update `geforcenow-presence` automatically:
+The package repositories are signed with GPG. Your package manager then installs updates for you.
 
 ```bash
-# Fedora / RHEL / openSUSE (DNF)
+# Fedora, RHEL, openSUSE (DNF)
 sudo curl -fsSL https://joshmckinney.github.io/geforcenow-presence/geforcenow-presence.repo -o /etc/yum.repos.d/geforcenow-presence.repo
 sudo dnf install geforcenow-presence
 
-# Debian / Ubuntu / Mint (APT)
+# Debian, Ubuntu, Mint (APT)
 sudo curl -fsSL https://joshmckinney.github.io/geforcenow-presence/geforcenow-presence.gpg -o /usr/share/keyrings/geforcenow-presence.gpg
 echo "deb [arch=amd64 signed-by=/usr/share/keyrings/geforcenow-presence.gpg] https://joshmckinney.github.io/geforcenow-presence/apt ./" | sudo tee /etc/apt/sources.list.d/geforcenow-presence.list
 sudo apt update && sudo apt install geforcenow-presence
 ```
 
-### Direct Package Download
+### Direct download
 
-Or download the latest `.rpm`, `.deb`, or `.tar.gz` release directly from the [Releases page](https://github.com/joshmckinney/geforcenow-presence/releases/latest) and install with your package manager:
+Download the `.rpm`, `.deb`, or `.tar.gz` file from the [Releases page](https://github.com/joshmckinney/geforcenow-presence/releases/latest). Then install it:
 
 ```bash
-# Fedora / RHEL / openSUSE
-# 1. Import the official release signing key (required on Fedora 45+)
+# Fedora, RHEL, openSUSE
+# Import the signing key first. Fedora 45 and later require this.
 sudo rpmkeys --import https://github.com/joshmckinney/geforcenow-presence/releases/latest/download/RPM-GPG-KEY-geforcenow-presence
-# 2. Install the signed RPM
 sudo dnf install ./geforcenow-presence-*.rpm
 
-# Debian / Ubuntu / Mint
+# Debian, Ubuntu, Mint
 sudo apt install ./geforcenow-presence-*.deb
 ```
 
-#### Verifying Releases
+#### Verifying releases
 
-Official releases include signed RPM/DEB packages, a GPG-signed `SHA256SUMS.asc`, the public key [`RPM-GPG-KEY-geforcenow-presence`](RPM-GPG-KEY-geforcenow-presence), and GitHub SLSA build provenance attestations.
-
-- **Official Release Signing Key Fingerprint:** `482A F888 7FA3 F114 D9FE 0AC6 EF9C 38EC 2BB6 38CF`
+Each release contains signed RPM and DEB packages, a signed `SHA256SUMS.asc` file, the public key [`RPM-GPG-KEY-geforcenow-presence`](RPM-GPG-KEY-geforcenow-presence), and GitHub build provenance attestations. The key fingerprint is in [SECURITY.md](SECURITY.md#release-verification).
 
 ```bash
-# 1. Verify RPM signature (after importing RPM-GPG-KEY-geforcenow-presence)
+# 1. Verify the RPM signature (after you import the public key)
 rpmkeys -Kv ./geforcenow-presence-*.rpm
 
-# 2. Verify SHA256SUMS signature and artifact checksums (.tar.gz, .deb, .rpm)
+# 2. Verify the signature of SHA256SUMS, then the checksums
 gpg --import RPM-GPG-KEY-geforcenow-presence
 gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS
 
-# 3. Verify GitHub Actions build provenance (optional, requires GitHub CLI)
+# 3. Verify the build provenance (optional, needs the GitHub CLI)
 gh attestation verify ./geforcenow-presence-*.rpm --repo joshmckinney/geforcenow-presence
 ```
 
-### Build from Source
+### Build from source
 
 ```bash
 git clone https://github.com/joshmckinney/geforcenow-presence.git
@@ -111,91 +116,82 @@ make install
 make enable
 ```
 
-`make install` installs everything under your home directory (no `sudo` required):
+`make install` does not need `sudo`. It installs these files in your home folder:
 
 | Component | Location |
 |:---|:---|
-| **Binary** | `~/.local/bin/geforcenow-presence` |
-| **Config** | `~/.config/geforcenow-presence/app_settings.json` |
-| **Translations** | `~/.local/share/geforcenow-presence/lang/` |
-| **Logs & Cache** | `~/.local/state/geforcenow-presence/` |
-| **GNOME Extension** | `~/.local/share/gnome-shell/extensions/window-title-server@geforcenow-presence/` |
-| **Systemd Service** | `~/.config/systemd/user/geforcenow-presence.service` |
-| **Desktop Entry** | `~/.local/share/applications/geforcenow-presence.desktop` |
+| Binary | `~/.local/bin/geforcenow-presence` |
+| Settings | `~/.config/geforcenow-presence/app_settings.json` |
+| Translations | `~/.local/share/geforcenow-presence/lang/` |
+| Logs and cache | `~/.local/state/geforcenow-presence/` |
+| GNOME extension | `~/.local/share/gnome-shell/extensions/window-title-server@geforcenow-presence/` |
+| Systemd user service | `~/.config/systemd/user/geforcenow-presence.service` |
+| Desktop entry | `~/.local/share/applications/geforcenow-presence.desktop` |
 
-> **GNOME Wayland only:** After the first install, log out and back in so GNOME Shell loads the window-title extension. KDE Plasma, Niri, Hyprland, Sway, and X11 work immediately without logging out.
+> **Important:** On GNOME Wayland, log out and log in again after the first installation. GNOME Shell then loads the window title extension. Other desktops do not need this step.
 
 ---
 
 ## Usage
 
-### Foreground (Debugging)
+### Run in the foreground
+
+Use this mode to find problems.
 
 ```bash
 ./geforcenow-presence
-./geforcenow-presence --delay 10    # wait 10s before starting
-./geforcenow-presence --interval 5  # poll every 5s
+./geforcenow-presence --delay 10      # wait 10 seconds before start
+./geforcenow-presence --interval 5    # check every 5 seconds
 ```
 
-### Service Management
+### Manage the background service
 
 ```bash
-make enable     # start now and enable on login
-make status     # check service status
-make restart    # restart the background service
-make disable    # stop and disable auto-start
+make enable     # start now and start at login
+make status     # show the service status
+make restart    # restart the service
+make disable    # stop the service and do not start at login
 ```
 
-### CLI & Waybar Integration
+If you installed a package, use `systemctl --user enable --now geforcenow-presence`.
 
-Control or inspect a running daemon from scripts, keybindings, or status bars:
+### CLI and Waybar
 
-```bash
-geforcenow-presence status             # human-readable status
-geforcenow-presence status --json      # JSON status payload
-geforcenow-presence status --waybar    # Waybar custom module JSON
-geforcenow-presence comms              # Quick-Comms: toggle focus between GFN and Discord/Vesktop
-geforcenow-presence mute               # toggle PipeWire/PulseAudio mic mute with OSD feedback
-geforcenow-presence mute --status      # query current microphone mute state (--json supported)
-geforcenow-presence pause              # pause Discord Rich Presence
-geforcenow-presence resume             # resume Discord Rich Presence
-geforcenow-presence toggle             # toggle pause state
-geforcenow-presence force "Example Game"
-geforcenow-presence clear              # resume automatic detection
-geforcenow-presence test               # verify live Discord / Vesktop RPC connectivity
-geforcenow-presence update             # download, PGP + SHA-256 verify, and apply latest release
-geforcenow-presence update --check     # check if a newer release is available
-geforcenow-presence update --beta      # check/install pre-releases (e.g. -rc.1) using the beta channel
-geforcenow-presence doctor             # diagnose compositor, GFN & Discord IPC
-```
+Use these commands in scripts, key bindings, and status bars:
 
-Example **Waybar** module (`~/.config/waybar/config.jsonc`):
+| Command | Action |
+|:---|:---|
+| `status [--json \| --waybar]` | Shows the status as text, JSON, or Waybar module JSON. |
+| `pause`, `resume`, `toggle` | Pauses, resumes, or toggles the presence. |
+| `force "Game Name"` | Sets the game name for a short time. |
+| `clear` | Removes the forced name and starts automatic detection again. |
+| `comms` | Quick-Comms. Moves focus between GeForce NOW and Discord. |
+| `mute [--status] [--json]` | Toggles the microphone mute, or shows the mute state. |
+| `test` | Tests the connection to Discord. |
+| `update [--check] [--beta \| --stable]` | Checks for a new release, or installs it. |
+| `doctor` | Checks the compositor, GeForce NOW, Discord, audio, and controllers. |
+| `version`, `--version` | Shows the version. |
+| `help`, `--help` | Shows the usage text. |
+
+This example is a Waybar module for `~/.config/waybar/config.jsonc`:
 
 ```json
 "custom/geforcenow": {
   "exec": "geforcenow-presence status --waybar",
   "return-type": "json",
   "interval": 5,
-  "format": "🎮 {}",
+  "format": "GFN {}",
   "on-click": "geforcenow-presence toggle"
 }
 ```
 
-### System Tray
+### System tray
 
-Right-click the tray icon to:
-- **Pause Presence** / resume broadcasting without stopping the daemon
-- **Gamepad Shortcuts** & **Gamepad Bindings** — enable/disable controller chords in one click and remap **Modifier**, **Quick-Comms**, **Mic Mute**, and **Pause Presence** live (or disable individual actions / reset to defaults)
-- Override, fix permanently, or hide games (**Force Game Name...** / **Fix Game Title / Artwork...** / **Hide This Game** / **Clear Override**)
-- **Configuration** (organized into submenus):
-  - **Presence & Detection** — toggle `"Playing on GeForce NOW"` status, `"View on Steam"` / `"View on GOG"` button, Browser/PWA detection, 30-day Game History, polling interval (applied live), and **Test Discord Presence**
-  - **Gaming Mode** — toggle **Prevent Screen Lock While Gaming**, **Auto-Pause Music While Gaming**, and **Performance Power Profile**
-  - **Startup & Launch** — toggle auto-start on login, launch-with-app options, and startup delay
-  - **Discord Client** & **GeForce NOW Client** — pick your preferred launch targets
-  - **Custom Status Colors** & **Language** (17 embedded locales)
-  - **Open Configuration Folder**
-- **Open Logs** (`~/.local/state/geforcenow-presence/geforce_presence.log`)
-- **Updates** — view current version, check for PGP + SHA-256 verified updates, and opt into **Include Pre-release Updates (Beta)** (when an update is found, a 1-click **Update Available** item appears at the top of the tray)
+Right-click the tray icon. The menu lets you pause the presence, change the gamepad buttons, and force, correct, or hide a game. The **Configuration** submenu contains the settings. The menu also opens the log and checks for updates. The [tray menu map](docs/CONFIGURATION.md#tray-menu-map) shows the setting for each entry.
+
+### Configuration
+
+The app keeps all settings in `~/.config/geforcenow-presence/app_settings.json`. The [Configuration reference](docs/CONFIGURATION.md) lists all settings and their default values.
 
 ---
 
@@ -205,7 +201,9 @@ Right-click the tray icon to:
 make uninstall
 ```
 
-This stops and disables the systemd service and removes the binary, translations, service file, desktop entry, and GNOME extension. User config and state files are preserved; remove them manually if desired:
+For a package installation, use `dnf remove geforcenow-presence` or `apt remove geforcenow-presence`.
+
+This command stops the service. It removes the binary, translations, service file, desktop entry, and GNOME extension. It keeps your settings and state. To remove them, run:
 
 ```bash
 rm -rf ~/.config/geforcenow-presence ~/.local/state/geforcenow-presence
@@ -215,31 +213,34 @@ rm -rf ~/.config/geforcenow-presence ~/.local/state/geforcenow-presence
 
 ## Documentation
 
-- [Architecture & Design](docs/ARCHITECTURE.md) — Detection pipeline, metadata lookup, and Discord IPC mechanics.
-- [Building & Releasing](docs/BUILDING_AND_RELEASING.md) — Source compilation, packaging (`.tar.gz`, `.deb`, `.rpm`), and CI/CD.
-- [Contributing](docs/CONTRIBUTING.md) — Project layout and guides for adding compositors or browser support.
-- [Security Policy](SECURITY.md) — Private vulnerability reporting, threat model, and release verification.
+| Document | For | Content |
+|:---|:---|:---|
+| [Configuration](docs/CONFIGURATION.md) | Users | All settings, hook commands, gamepad buttons, tray menu map |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Users | Problems and solutions, based on `doctor` |
+| [FAQ](docs/FAQ.md) | Users | Short answers to common questions |
+| [Architecture](docs/ARCHITECTURE.md) | Contributors | Detection, metadata, Discord IPC, D-Bus API |
+| [Contributing](docs/CONTRIBUTING.md) | Contributors | Project layout, checks, how to add a compositor or browser |
+| [Building and releasing](docs/BUILDING_AND_RELEASING.md) | Maintainers | Packages, CI, signing, release procedure |
+| [Security policy](SECURITY.md) | Everyone | How to report a problem, threat model, release verification |
+| [Changelog](CHANGELOG.md) | Everyone | Where to find release notes |
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome on [GitHub](https://github.com/joshmckinney/geforcenow-presence/issues). Please include the output of `geforcenow-presence doctor` when filing bug reports. Help is especially appreciated for:
-- Additional Wayland compositors (River, COSMIC, Labwc, etc.)
-- Translations and localization review (`lang/*.json`)
-- Testing across distributions, browsers, and Discord clients
+We welcome issues and pull requests. Read the [Contributing guide](docs/CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) first. Add the output of `geforcenow-presence doctor` to each bug report.
+
+We need help with these tasks: more Wayland compositors (River, COSMIC, Labwc), translations (`lang/*.json`), and tests on more distributions, browsers, and Discord clients.
 
 ---
 
-## License & Credits
+## License and credits
 
-Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
+This project uses the **MIT License**. See [LICENSE](LICENSE).
 
-- Originally inspired by [GeForce NOW Rich Presence](https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence) by [KarmaDevz](https://github.com/KarmaDevz), rewritten in Go for Linux/Wayland by [Josh McKinney](https://github.com/joshmckinney).
-- Vesktop support adapted from [sdrcgh/geforcenow-presence-vesktop](https://github.com/sdrcgh/geforcenow-presence-vesktop) by [Siadric / sdrcgh](https://github.com/sdrcgh) (MIT License).
-
----
+- The project started from [GeForce NOW Rich Presence](https://github.com/KarmaDevz/GeForce-NOW-Rich-Presence) by [KarmaDevz](https://github.com/KarmaDevz). [Josh McKinney](https://github.com/joshmckinney) rewrote it in Go for Linux and Wayland.
+- The Vesktop support comes from [sdrcgh/geforcenow-presence-vesktop](https://github.com/sdrcgh/geforcenow-presence-vesktop) by [Siadric / sdrcgh](https://github.com/sdrcgh) (MIT License).
 
 ## Disclaimer
 
-This project is not affiliated with NVIDIA, GeForce NOW, Discord, Valve, or GOG. All trademarks belong to their respective owners. See [LICENSE](LICENSE) for full terms.
+NVIDIA, GeForce NOW, Discord, Valve, and GOG do not support or endorse this project. All trademarks belong to their owners.

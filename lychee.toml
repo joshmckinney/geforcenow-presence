@@ -1,0 +1,12 @@
+# Link checker settings (lychee)
+max_retries = 3
+timeout = 20
+accept = ["200..=299", "429"]
+# These URLs are examples or need authentication.
+exclude = [
+  '^https://github\.com/joshmckinney/geforcenow-presence/security/advisories/new$',
+  '^https://github\.com/joshmckinney/geforcenow-presence/issues/new/choose$',
+  '^https://joshmckinney\.github\.io/geforcenow-presence/',
+  '^https://international\.download\.nvidia\.com/',
+]
+exclude_path = ["release"]

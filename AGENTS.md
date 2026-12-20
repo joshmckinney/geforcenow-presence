@@ -53,7 +53,7 @@ Build dependencies on Linux:
 1. **17-locale parity (`lang/*.json`)**: Any change to user-facing keys in `lang/en.json` must be reflected in **every** file in `lang/*.json` while preserving `fmt` placeholders (`%s`, `%d`). Verified automatically by `TestLocaleFilesParity` in `internal/i18n/`.
 2. **GNOME extension parity**: Keep `gnome-extension/extension.js` and `gnome-extension/metadata.json` byte-for-byte identical to `internal/detector/extension.js` and `internal/detector/metadata.json`. Verified automatically by `TestExtensionFilesInSync` in `internal/detector/`.
 3. **Release signing key parity**: Keep `RPM-GPG-KEY-geforcenow-presence` (repo root) byte-for-byte identical to `internal/updater/release-signing-key.asc` (embedded in the updater for `SHA256SUMS.asc` verification). Verified automatically by `TestEmbeddedPublicKeyMatchesRepoRoot` in `internal/updater/`.
-4. **Documentation sync**: Keep `README.md`, `docs/CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, and `docs/BUILDING_AND_RELEASING.md` updated whenever CLI flags, config keys, packaging, or security verification flows change.
+4. **Documentation sync**: Keep `README.md`, `docs/CONFIGURATION.md` (verified by `TestConfigKeysDocumented`), `docs/TROUBLESHOOTING.md`, `docs/CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, and `docs/BUILDING_AND_RELEASING.md` updated whenever CLI flags, config keys, packaging, or security verification flows change.
 5. **Security & CI**:
    - Follow `SECURITY.md` for vulnerability reporting and threat model boundaries.
    - Pin third-party GitHub Actions to full commit SHAs with version comments, keep least-privilege `permissions:` per workflow/job, and keep `main` changes going through pull requests.
