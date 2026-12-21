@@ -142,7 +142,7 @@ release: build
 	cp -r config release/$(BINARY)-$(VERSION)/
 	cp -r lang release/$(BINARY)-$(VERSION)/
 	cp -r gnome-extension release/$(BINARY)-$(VERSION)/
-	cp README.md LICENSE Makefile release/$(BINARY)-$(VERSION)/
+	cp README.md LICENSE DISCLAIMER.md Makefile release/$(BINARY)-$(VERSION)/
 	cd release && tar -czvf $(BINARY)-linux-amd64-$(VERSION).tar.gz $(BINARY)-$(VERSION)/
 	@echo "── Generating Checksums ──"
 	cd release && sha256sum $(BINARY)-linux-amd64-$(VERSION).tar.gz > SHA256SUMS

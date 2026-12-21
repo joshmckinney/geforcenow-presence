@@ -243,4 +243,4 @@ This project uses the **MIT License**. See [LICENSE](LICENSE).
 
 ## Disclaimer
 
-NVIDIA, GeForce NOW, Discord, Valve, and GOG do not support or endorse this project. All trademarks belong to their owners.
+NVIDIA, GeForce NOW, Discord, Valve, and GOG do not support or endorse this project. All trademarks belong to their owners. See [DISCLAIMER.md](DISCLAIMER.md) for the full disclaimer.
