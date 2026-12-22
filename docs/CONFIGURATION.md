@@ -89,9 +89,11 @@ Each hook runs in the background. The app stops a hook after 15 seconds. The app
 | `gamepad_bindings.mic_mute`     | string  | `rb`     | Sets the button that mutes the microphone with the modifier.                                                    |
 | `gamepad_bindings.toggle_pause` | string  | `select` | Sets the button that pauses or resumes the presence with the modifier. This is the **Back** or **View** button. |
 
-Valid button names: `guide`, `lb`, `rb`, `select`, `start`, `a`, `b`, `x`, `y`, `l3`, `r3`. Use `none` to turn off one action.
+Valid button names: `guide`, `lb`, `rb`, `lt`, `rt`, `select`, `start`, `share`, `a`, `b`, `x`, `y`, `l3`, `r3`, `dpad_up`, `dpad_down`, `dpad_left`, `dpad_right`, `paddle1`–`paddle4`, or any raw Linux evdev code (`code:<decimal>` or `0x<hex>`, for example `code:172` or `0xac`). Use `none` to turn off one action, or set `gamepad_bindings.modifier` to `none` for single-button triggers (useful for a dedicated Share button or back paddle).
 
-Your user account must have read access to the controller device. Normally, this means that your user is in the `input` group, or that a udev rule gives access. The command `geforcenow-presence doctor` lists the controllers that it finds.
+The `guide` and `select` names automatically match both wired (`BTN_MODE`, `BTN_SELECT`) and Bluetooth HID (`KEY_HOMEPAGE`, `KEY_BACK`) event codes, including split Bluetooth Consumer Control nodes.
+
+Your user account must have read access to the controller device. Normally, this means that your user is in the `input` group, or that a udev rule gives access. Run `geforcenow-presence doctor` to check detected controllers and read permissions, or `geforcenow-presence gamepad-listen` to print live button names and raw evdev codes.
 
 ## Appearance
 

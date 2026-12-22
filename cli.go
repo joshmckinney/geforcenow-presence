@@ -6,8 +6,10 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/joshmckinney/geforcenow-presence/internal/comms"
@@ -104,6 +106,8 @@ func maybeRunCLI(args []string) (bool, int) {
 		return true, runCLITest()
 	case "doctor":
 		return true, runCLIDoctor()
+	case "gamepad-listen":
+		return true, runCLIGamepadListen()
 	case "update":
 		return true, runCLIUpdate(args[1:])
 	case "version":
@@ -143,6 +147,7 @@ Commands:
   update [--check] [--beta|--stable]
                             Check for or install the latest verified release
   doctor                    Run local environment & IPC diagnostics
+  gamepad-listen            Print live controller button events and raw evdev codes
   version                   Print version information
   help                      Show this help message
 `, version)
@@ -402,13 +407,37 @@ func runCLIDoctor() int {
 	}
 
 	// 7. Gamepad chords
-	pads := gamepad.DiscoverGamepads()
+	padInfos := gamepad.DiscoverGamepadInfos()
 	gb := settings.GamepadBindings
 	if gb.Modifier == "" {
 		gb = config.DefaultGamepadBindings()
 	}
-	if len(pads) > 0 {
-		fmt.Printf("[OK]   Gamepads detected (%d, chords_enabled=%v): %s\n", len(pads), settings.EnableGamepadChords, strings.Join(pads, ", "))
+	if len(padInfos) > 0 {
+		readableCount := 0
+		for _, p := range padInfos {
+			if p.Readable {
+				readableCount++
+			}
+		}
+		if readableCount == len(padInfos) {
+			fmt.Printf("[OK]   Gamepads detected (%d node(s), chords_enabled=%v):\n", len(padInfos), settings.EnableGamepadChords)
+		} else {
+			fmt.Printf("[WARN] Gamepads detected (%d/%d readable, chords_enabled=%v):\n", readableCount, len(padInfos), settings.EnableGamepadChords)
+		}
+		for _, p := range padInfos {
+			role := ""
+			if p.IsSibling {
+				role = ", companion"
+			}
+			access := "readable"
+			if !p.Readable {
+				access = fmt.Sprintf("UNREADABLE: %s", p.Err)
+			}
+			fmt.Printf("       - %s: %q (bus=%s%s, %s)\n", p.Path, p.Name, p.Bus, role, access)
+		}
+		if readableCount < len(padInfos) {
+			fmt.Println("       Hint: add your user to the 'input' group (and re-login) or add a udev uaccess rule for Bluetooth/HID devices.")
+		}
 	} else {
 		fmt.Printf("[INFO] No gamepads currently connected (chords_enabled=%v)\n", settings.EnableGamepadChords)
 	}
@@ -601,4 +630,49 @@ func valueOrNone(s string) string {
 		return "unset"
 	}
 	return s
+}
+
+func runCLIGamepadListen() int {
+	infos := gamepad.DiscoverGamepadInfos()
+	if len(infos) == 0 {
+		fmt.Println("No gamepads currently detected under /sys/class/input/event*.")
+		fmt.Println("Connect a controller (USB or Bluetooth) and try again.")
+		return 1
+	}
+
+	fmt.Println("Detected gamepad event nodes:")
+	for _, info := range infos {
+		role := "gamepad"
+		if info.IsSibling {
+			role = "companion"
+		}
+		if info.Readable {
+			fmt.Printf("  [OK]   %s (%q, bus=%s, %s)\n", info.Path, info.Name, info.Bus, role)
+		} else {
+			fmt.Printf("  [WARN] %s (%q, bus=%s, %s) — unreadable: %s\n", info.Path, info.Name, info.Bus, role, info.Err)
+		}
+	}
+
+	stop := make(chan struct{})
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-sigCh
+		close(stop)
+	}()
+
+	fmt.Println("\nListening for controller button presses (press Ctrl+C to stop)...")
+	fmt.Println("Use the printed name or raw code:<N> in app_settings.json under gamepad_bindings.")
+	opened, denied := gamepad.ListenRawEvents(stop, func(info gamepad.DeviceInfo, code uint16, name string, value int32) {
+		if value != 1 {
+			return
+		}
+		fmt.Printf("  [%s | %s] button=%s  raw=code:%d (0x%x)\n", info.Path, info.Bus, name, code, code)
+	})
+	if len(opened) == 0 {
+		fmt.Fprintf(os.Stderr, "\nError: could not open any gamepad devices (%d denied).\n", len(denied))
+		fmt.Fprintln(os.Stderr, "Add your user to the 'input' group (and re-login) or install a udev uaccess rule.")
+		return 1
+	}
+	return 0
 }

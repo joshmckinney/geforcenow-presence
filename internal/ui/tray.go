@@ -77,6 +77,7 @@ var modifierButtonOptions = []buttonOption{
 	{"rb", "RB / R1"},
 	{"l3", "L3"},
 	{"r3", "R3"},
+	{"none", ""},
 }
 
 var actionButtonOptions = []buttonOption{
@@ -84,6 +85,7 @@ var actionButtonOptions = []buttonOption{
 	{"rb", "RB / R1"},
 	{"select", "Back / Select"},
 	{"start", "Start / Menu"},
+	{"share", "Share / Capture"},
 	{"a", "A / Cross"},
 	{"b", "B / Circle"},
 	{"x", "X / Square"},
@@ -203,7 +205,7 @@ func SetStatus(state string, gameName string) {
 
 func resolvedBindings(b config.GamepadBindings) config.GamepadBindings {
 	def := config.DefaultGamepadBindings()
-	if gamepad.NormalizeButtonName(b.Modifier) == "" || gamepad.NormalizeButtonName(b.Modifier) == "none" {
+	if gamepad.NormalizeButtonName(b.Modifier) == "" {
 		b.Modifier = def.Modifier
 	} else {
 		b.Modifier = gamepad.NormalizeButtonName(b.Modifier)

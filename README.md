@@ -170,6 +170,7 @@ Use these commands in scripts, key bindings, and status bars:
 | `test` | Tests the connection to Discord. |
 | `update [--check] [--beta \| --stable]` | Checks for a new release, or installs it. |
 | `doctor` | Checks the compositor, GeForce NOW, Discord, audio, and controllers. |
+| `gamepad-listen` | Prints live controller button names and raw evdev codes for custom bindings. |
 | `version`, `--version` | Shows the version. |
 | `help`, `--help` | Shows the usage text. |
 

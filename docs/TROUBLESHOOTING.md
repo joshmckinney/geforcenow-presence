@@ -81,10 +81,11 @@ GNOME Shell on Wayland loads a new extension only at the start of a session.
 ## Controller buttons do nothing
 
 - `enable_gamepad_chords` must be `true`.
-- `doctor` must list your controller in the line `Gamepads detected`.
-- If `doctor` shows no controller, your user cannot read `/dev/input/event*`. Add your user to the `input` group and log in again, or install a udev rule that gives access.
-- Hold the modifier button first (the default is **Guide**). Then press the action button. See [Gamepad shortcuts](CONFIGURATION.md#gamepad-shortcuts).
-- Some controllers and Steam Input do not send the Guide button to the system. Select a different modifier in the tray entry **Gamepad Bindings**.
+- Run `geforcenow-presence doctor` and check the `Gamepads detected` section. Each detected node shows its bus (`usb`, `bluetooth`, `virtual`) and whether it is `readable` or `UNREADABLE`.
+- If a Bluetooth or USB node shows `UNREADABLE`, add your user to the `input` group and log in again, or install a udev `uaccess` rule for the controller.
+- Run `geforcenow-presence gamepad-listen` and press buttons on your controller to confirm events arrive and see the exact button name and `code:<N>` value. You can put any printed `code:<N>` value into `gamepad_bindings` in `app_settings.json`.
+- Hold the modifier button first (the default is **Guide**). Then press the action button. You can also set `gamepad_bindings.modifier` to `none` for single-button triggers (for example, `share` or a back paddle). See [Gamepad shortcuts](CONFIGURATION.md#gamepad-shortcuts).
+- If Steam is running locally with Steam Input enabled, it may grab the controller (`EVIOCGRAB`) or intercept the Guide button. Select a different modifier in **Gamepad Bindings**, or disable Steam Desktop Layout for that controller.
 
 ## Quick-Comms or microphone mute fails
 

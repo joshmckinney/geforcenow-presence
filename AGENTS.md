@@ -31,7 +31,7 @@ Build dependencies on Linux:
 
 ## Repository Layout
 
-- `main.go`, `cli.go` — Daemon entry point, embedded locales, single-instance lock, CLI subcommands (`status`, `comms`, `mute`, `pause`, `resume`, `toggle`, `force`, `clear`, `test`, `update`, `doctor`).
+- `main.go`, `cli.go` — Daemon entry point, embedded locales, single-instance lock, CLI subcommands (`status`, `comms`, `mute`, `pause`, `resume`, `toggle`, `force`, `clear`, `test`, `update`, `doctor`, `gamepad-listen`).
 - `internal/comms/` — Quick-Comms compositor switcher (including Niri centered floating overlay), pure-Go Wayland `wlr-layer-shell` fullscreen OSD pill, and PipeWire/PulseAudio mic mute.
 - `internal/config/` — Persistent user settings (`app_settings.json`).
 - `internal/dbussvc/` — Session D-Bus service (`com.github.joshmckinney.GFNPresence`) and CLI client helpers.
