@@ -177,3 +177,103 @@ func TestDecodeInputEvent(t *testing.T) {
 		t.Fatalf("got (%d, %d, %d, %v), want (%d, %d, 1, true)", evType, code, val, ok, evKey, btnTR)
 	}
 }
+
+func TestBluetoothCodesAndCustomRawBindings(t *testing.T) {
+	now := time.Unix(3000, 0)
+	d := NewChordDetector()
+	d.nowFunc = func() time.Time { return now }
+
+	// Bluetooth Xbox controllers often emit KEY_HOMEPAGE (0xac) for Guide and KEY_BACK (0x9e) for View/Back.
+	if act := d.Feed(evKey, keyHomepage, 1); act != ActionNone {
+		t.Fatalf("expected ActionNone on Bluetooth Guide down, got %v", act)
+	}
+	if act := d.Feed(evKey, btnTL, 1); act != ActionToggleComms {
+		t.Fatalf("expected ActionToggleComms for KEY_HOMEPAGE+LB, got %v", act)
+	}
+	if act := d.Feed(evKey, keyBack, 1); act != ActionTogglePause {
+		t.Fatalf("expected ActionTogglePause for KEY_HOMEPAGE+KEY_BACK, got %v", act)
+	}
+	d.Feed(evKey, keyHomepage, 0)
+
+	// Single-button mode (modifier == "none") with Share button and raw evdev hex/decimal codes.
+	now = now.Add(500 * time.Millisecond)
+	d.SetBindings(Bindings{
+		Modifier:    "none",
+		QuickComms:  "share",
+		MicMute:     "0x2c0",
+		TogglePause: "code:158",
+	})
+	if act := d.Feed(evKey, keyRecord, 1); act != ActionToggleComms {
+		t.Fatalf("expected ActionToggleComms on single-press Share, got %v", act)
+	}
+	if act := d.Feed(evKey, btnTriggerHappy1, 1); act != ActionToggleMicMute {
+		t.Fatalf("expected ActionToggleMicMute on single-press raw 0x2c0, got %v", act)
+	}
+	if act := d.Feed(evKey, keyBack, 1); act != ActionTogglePause {
+		t.Fatalf("expected ActionTogglePause on single-press raw code:158, got %v", act)
+	}
+
+	// Verify normalization and display labels for raw codes.
+	if got := NormalizeButtonName("0xac"); got != "code:172" {
+		t.Fatalf("NormalizeButtonName(0xac) = %q, want code:172", got)
+	}
+	if got := ButtonDisplayLabel("code:172"); got != "Code 172 (0xac)" {
+		t.Fatalf("ButtonDisplayLabel(code:172) = %q, want Code 172 (0xac)", got)
+	}
+	if got := CodeName(keyHomepage); got != "guide" {
+		t.Fatalf("CodeName(keyHomepage) = %q, want guide", got)
+	}
+	if got := CodeName(0x2c5); got != "code:709" {
+		t.Fatalf("CodeName(0x2c5) = %q, want code:709", got)
+	}
+}
+
+func TestDiscoverBluetoothGamepadAndSiblingConsumerNode(t *testing.T) {
+	tmp := t.TempDir()
+	writeNode := func(ev, name, bus, uniq, keyMask string) {
+		devDir := filepath.Join(tmp, ev, "device")
+		if err := os.MkdirAll(filepath.Join(devDir, "capabilities"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(devDir, "id"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.WriteFile(filepath.Join(devDir, "name"), []byte(name+"\n"), 0644)
+		_ = os.WriteFile(filepath.Join(devDir, "id", "bustype"), []byte(bus+"\n"), 0644)
+		_ = os.WriteFile(filepath.Join(devDir, "uniq"), []byte(uniq+"\n"), 0644)
+		_ = os.WriteFile(filepath.Join(devDir, "capabilities", "key"), []byte(keyMask+"\n"), 0644)
+	}
+
+	// Bluetooth gamepad with BTN_SOUTH(304), BTN_TL(310), BTN_TR(311), BTN_START(315) — no BTN_MODE!
+	// Word 4 (bits 256..319): bits 48, 54, 55, 59
+	gpWord4 := (uint64(1) << 48) | (uint64(1) << 54) | (uint64(1) << 55) | (uint64(1) << 59)
+	writeNode("event5", "Xbox Wireless Controller", "0005", "c8:3f:26:aa:bb:cc", fmt.Sprintf("%x 0 0 0 0", gpWord4))
+
+	// Sibling Consumer Control node with same Bluetooth MAC advertising KEY_HOMEPAGE(172) and KEY_RECORD(167).
+	// Word 2 (bits 128..191): bit 44 (172) and bit 39 (167)
+	ccWord2 := (uint64(1) << 44) | (uint64(1) << 39)
+	writeNode("event6", "Xbox Wireless Controller Consumer Control", "0005", "c8:3f:26:aa:bb:cc", fmt.Sprintf("%x 0 0", ccWord2))
+
+	// Unrelated keyboard with KEY_A(30) + KEY_HOMEPAGE(172) must NOT be matched even if uniq matched.
+	kbWord0 := uint64(1) << 30
+	writeNode("event7", "Fake Keyboard", "0005", "c8:3f:26:aa:bb:cc", fmt.Sprintf("%x 0 %x", ccWord2, kbWord0))
+
+	infos := discoverGamepadInfosInSysfs(tmp, "/dev/input", func(p string) (bool, string) {
+		if p == "/dev/input/event6" {
+			return false, "permission denied"
+		}
+		return true, ""
+	})
+	if len(infos) != 2 {
+		t.Fatalf("got %d devices (%+v), want 2", len(infos), infos)
+	}
+	if infos[0].Path != "/dev/input/event5" || infos[0].Bus != "bluetooth" || infos[0].IsSibling || !infos[0].Readable {
+		t.Fatalf("unexpected primary device: %+v", infos[0])
+	}
+	if infos[1].Path != "/dev/input/event6" || infos[1].Bus != "bluetooth" || !infos[1].IsSibling || infos[1].Readable {
+		t.Fatalf("unexpected sibling device: %+v", infos[1])
+	}
+	if infos[0].GroupKey != infos[1].GroupKey || infos[0].GroupKey != "c8:3f:26:aa:bb:cc" {
+		t.Fatalf("expected shared GroupKey, got %q and %q", infos[0].GroupKey, infos[1].GroupKey)
+	}
+}
