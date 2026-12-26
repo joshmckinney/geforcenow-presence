@@ -78,6 +78,7 @@
     "config_inhibit_idle": "게임 중 화면 잠금 방지",
     "config_auto_pause_media": "게임 시작 시 음악 자동 일시정지",
     "config_perf_power": "고성능 전원 프로필",
+    "config_disable_wifi_ps": "Wi-Fi 절전 모드 비활성화",
     "tray_gamepad_shortcuts": "게임패드 단축키",
     "tray_gamepad_bindings": "게임패드 버튼 설정",
     "tray_gamepad_modifier": "보조 버튼: %s",

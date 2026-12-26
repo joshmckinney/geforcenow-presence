@@ -78,6 +78,7 @@
     "config_inhibit_idle": "Schermvergrendeling voorkomen tijdens gamen",
     "config_auto_pause_media": "Muziek automatisch pauzeren tijdens gamen",
     "config_perf_power": "Prestatie-energieprofiel",
+    "config_disable_wifi_ps": "Wi-Fi-energiebesparing uitschakelen",
     "tray_gamepad_shortcuts": "Gamepad-snelkoppelingen",
     "tray_gamepad_bindings": "Gamepad-toewijzingen",
     "tray_gamepad_modifier": "Modifier: %s",

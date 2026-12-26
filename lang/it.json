@@ -78,6 +78,7 @@
     "config_inhibit_idle": "Impedisci blocco schermo durante il gioco",
     "config_auto_pause_media": "Metti in pausa la musica durante il gioco",
     "config_perf_power": "Profilo energetico Prestazioni",
+    "config_disable_wifi_ps": "Disattiva risparmio energetico Wi-Fi",
     "tray_gamepad_shortcuts": "Scorciatoie gamepad",
     "tray_gamepad_bindings": "Tasti gamepad",
     "tray_gamepad_modifier": "Modificatore: %s",

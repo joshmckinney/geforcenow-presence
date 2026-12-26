@@ -59,14 +59,23 @@ Example:
 
 Gaming Mode starts when a GeForce NOW game starts. It stops when the game ends.
 
-| Key                         | Type    | Default | Description                                                                                                           |
-| :-------------------------- | :------ | :------ | :-------------------------------------------------------------------------------------------------------------------- |
-| `inhibit_idle_on_game`      | boolean | `true`  | Prevents the screen lock and the idle screen blank.                                                                   |
-| `auto_pause_media`          | boolean | `false` | Pauses media players that play at the moment (MPRIS).                                                                 |
-| `auto_resume_media`         | boolean | `true`  | Resumes only the players that the app paused. This key has an effect only if `auto_pause_media` is `true`.            |
-| `performance_power_profile` | boolean | `false` | Holds the `performance` profile in `power-profiles-daemon`. The app restores the previous profile when the game ends. |
-| `on_game_start_command`     | string  | empty   | Runs a command when a game starts.                                                                                    |
-| `on_game_stop_command`      | string  | empty   | Runs a command when a game ends.                                                                                      |
+| Key                         | Type    | Default | Description                                                                                                                                                                            |
+| :-------------------------- | :------ | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inhibit_idle_on_game`      | boolean | `true`  | Prevents the screen lock and the idle screen blank.                                                                                                                                    |
+| `auto_pause_media`          | boolean | `false` | Pauses media players that play at the moment (MPRIS).                                                                                                                                  |
+| `auto_resume_media`         | boolean | `true`  | Resumes only the players that the app paused. This key has an effect only if `auto_pause_media` is `true`.                                                                             |
+| `performance_power_profile` | boolean | `false` | Holds the `performance` profile in `power-profiles-daemon`. The app restores the previous profile when the game ends.                                                                  |
+| `disable_wifi_power_save`   | boolean | `false` | Disables Wi-Fi power saving on active wireless interfaces via `iw` (no disconnect) and restores it when the game ends. Requires `CAP_NET_ADMIN` or a `NOPASSWD` sudoers rule for `iw`. |
+| `on_game_start_command`     | string  | empty   | Runs a command when a game starts.                                                                                                                                                     |
+| `on_game_stop_command`      | string  | empty   | Runs a command when a game ends.                                                                                                                                                       |
+
+### Wi-Fi power-save permission (optional)
+
+`disable_wifi_power_save` is opt-in and the package does not install any privileged files. To allow passwordless toggling without wildcards, replace `<iface>` with your wireless interface (for example `wlp2s0`) and add `/etc/sudoers.d/gfn-wifi-powersave` (`chmod 0440`):
+
+```text
+%wheel ALL=(root) NOPASSWD: /usr/bin/iw dev <iface> set power_save off, /usr/bin/iw dev <iface> set power_save on
+```
 
 ### Hook commands
 
@@ -133,7 +142,7 @@ The app uses `XDG_CONFIG_HOME` and `XDG_STATE_HOME` if they are set.
 | Fix Game Title / Artwork...                            | `game_overrides`                                                                                            |
 | Hide This Game                                         | `ignored_games`                                                                                             |
 | Configuration, Presence and Detection                  | `show_playing_on_gfn`, `show_steam_button`, `detect_browser_gfn`, `enable_game_history`, `polling_interval` |
-| Configuration, Gaming Mode                             | `inhibit_idle_on_game`, `auto_pause_media`, `performance_power_profile`                                     |
+| Configuration, Gaming Mode                             | `inhibit_idle_on_game`, `auto_pause_media`, `performance_power_profile`, `disable_wifi_power_save`          |
 | Configuration, Startup and Launch                      | `start_gfn_on_launch`, `start_discord_on_launch`, `startup_delay`                                           |
 | Configuration, Startup and Launch, Auto-start on Login | None. This entry turns the systemd user service (or an XDG autostart entry) on or off.                      |
 | Configuration, Discord Client and GeForce NOW Client   | `discord_client`, `gfn_client`                                                                              |

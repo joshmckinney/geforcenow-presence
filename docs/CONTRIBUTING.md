@@ -31,7 +31,7 @@ geforcenow-presence/
     ├── dbussvc/               # Session D-Bus service and client functions
     ├── detector/              # Process and window detection, compositor watchers
     ├── discord/               # IPC client, socket detection, application cache
-    ├── gamemode/              # Idle inhibit, MPRIS pause, power profile, hooks
+    ├── gamemode/              # Idle inhibit, MPRIS pause, power profile, Wi-Fi power save, hooks
     ├── gamepad/               # evdev controller shortcuts
     ├── gog/                   # GOG artwork and store URL lookup
     ├── i18n/                  # Language detection and translation loader
@@ -81,12 +81,12 @@ The release notes use the pull request labels. Use `feat` or `enhancement` for f
 
 ## Rules that tests enforce
 
-| Rule | Test |
-| :--- | :--- |
-| Each key in `lang/en.json` exists in all files in `lang/*.json`, with the same `%s` and `%d` placeholders. | `TestLocaleFilesParity` |
-| `gnome-extension/extension.js` and `gnome-extension/metadata.json` are identical to the copies in `internal/detector/`. | `TestExtensionFilesInSync` |
-| `RPM-GPG-KEY-geforcenow-presence` is identical to `internal/updater/release-signing-key.asc`. | `TestEmbeddedPublicKeyMatchesRepoRoot` |
-| Each key in `AppSettings` is in [CONFIGURATION.md](CONFIGURATION.md). | `TestConfigKeysDocumented` |
+| Rule                                                                                                                    | Test                                   |
+| :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------- |
+| Each key in `lang/en.json` exists in all files in `lang/*.json`, with the same `%s` and `%d` placeholders.              | `TestLocaleFilesParity`                |
+| `gnome-extension/extension.js` and `gnome-extension/metadata.json` are identical to the copies in `internal/detector/`. | `TestExtensionFilesInSync`             |
+| `RPM-GPG-KEY-geforcenow-presence` is identical to `internal/updater/release-signing-key.asc`.                           | `TestEmbeddedPublicKeyMatchesRepoRoot` |
+| Each key in `AppSettings` is in [CONFIGURATION.md](CONFIGURATION.md).                                                   | `TestConfigKeysDocumented`             |
 
 ## Change GitHub Actions workflows
 

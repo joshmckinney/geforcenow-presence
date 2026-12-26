@@ -35,8 +35,8 @@ func TestNewManager(t *testing.T) {
 	if !settings.EnableGamepadChords {
 		t.Error("Expected default EnableGamepadChords to be true")
 	}
-	if settings.AutoPauseMedia || settings.PerformancePowerProfile {
-		t.Error("Expected AutoPauseMedia and PerformancePowerProfile to default to false")
+	if settings.AutoPauseMedia || settings.PerformancePowerProfile || settings.DisableWiFiPowerSave {
+		t.Error("Expected AutoPauseMedia, PerformancePowerProfile, and DisableWiFiPowerSave to default to false")
 	}
 }
 

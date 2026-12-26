@@ -78,6 +78,7 @@
     "config_inhibit_idle": "Prevent Screen Lock While Gaming",
     "config_auto_pause_media": "Auto-Pause Music While Gaming",
     "config_perf_power": "Performance Power Profile",
+    "config_disable_wifi_ps": "Disable Wi-Fi Power Save",
     "tray_gamepad_shortcuts": "Gamepad Shortcuts",
     "tray_gamepad_bindings": "Gamepad Bindings",
     "tray_gamepad_modifier": "Modifier: %s",

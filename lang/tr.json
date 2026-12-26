@@ -78,6 +78,7 @@
     "config_inhibit_idle": "Oyun Sırasında Ekran Kilidini Önle",
     "config_auto_pause_media": "Oyun Başlayınca Müziği Duraklat",
     "config_perf_power": "Performans Güç Profili",
+    "config_disable_wifi_ps": "Wi-Fi Güç Tasarrufunu Devre Dışı Bırak",
     "tray_gamepad_shortcuts": "Oyun Kolu Kısayolları",
     "tray_gamepad_bindings": "Oyun Kolu Tuş Atamaları",
     "tray_gamepad_modifier": "Değiştirici: %s",

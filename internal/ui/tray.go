@@ -39,6 +39,7 @@ type Actions struct {
 	ToggleInhibitIdle    chan bool
 	ToggleAutoPauseMedia chan bool
 	TogglePerfPower      chan bool
+	ToggleDisableWiFiPS  chan bool
 	ToggleGamepadChords  chan bool
 	SetGamepadBindings   chan config.GamepadBindings
 	TogglePause          chan bool
@@ -120,6 +121,7 @@ func StartTray(mgr *config.Manager, langDir, version string) Actions {
 		ToggleInhibitIdle:    make(chan bool, 1),
 		ToggleAutoPauseMedia: make(chan bool, 1),
 		TogglePerfPower:      make(chan bool, 1),
+		ToggleDisableWiFiPS:  make(chan bool, 1),
 		ToggleGamepadChords:  make(chan bool, 1),
 		SetGamepadBindings:   make(chan config.GamepadBindings, 1),
 		TogglePause:          make(chan bool, 1),
@@ -364,6 +366,7 @@ func onReady() {
 	mInhibitIdle := mGamingMode.AddSubMenuItemCheckbox(i18n.T("config_inhibit_idle", "Prevent Screen Lock While Gaming"), "", s.InhibitIdleOnGame)
 	mAutoPauseMedia := mGamingMode.AddSubMenuItemCheckbox(i18n.T("config_auto_pause_media", "Auto-Pause Music While Gaming"), "", s.AutoPauseMedia)
 	mPerfPower := mGamingMode.AddSubMenuItemCheckbox(i18n.T("config_perf_power", "Performance Power Profile"), "", s.PerformancePowerProfile)
+	mDisableWiFiPS := mGamingMode.AddSubMenuItemCheckbox(i18n.T("config_disable_wifi_ps", "Disable Wi-Fi Power Save"), "", s.DisableWiFiPowerSave)
 
 	// 3. Startup & Launch
 	mStartupCfg := mConfig.AddSubMenuItem(i18n.T("tray_cfg_startup", "Startup & Launch"), "")
@@ -650,6 +653,14 @@ func onReady() {
 					mPerfPower.Uncheck()
 				}
 				acts.TogglePerfPower <- val
+			case <-mDisableWiFiPS.ClickedCh:
+				val := !mDisableWiFiPS.Checked()
+				if val {
+					mDisableWiFiPS.Check()
+				} else {
+					mDisableWiFiPS.Uncheck()
+				}
+				acts.ToggleDisableWiFiPS <- val
 			case <-mUpdate.ClickedCh:
 				acts.UpdateClicked <- struct{}{}
 			case <-mPlayCol.ClickedCh:

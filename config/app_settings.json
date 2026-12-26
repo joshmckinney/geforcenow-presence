@@ -14,6 +14,7 @@
     "auto_pause_media": false,
     "auto_resume_media": true,
     "performance_power_profile": false,
+    "disable_wifi_power_save": false,
     "enable_gamepad_chords": true,
     "gamepad_bindings": {
         "modifier": "guide",
