@@ -450,6 +450,9 @@ func runCLIDoctor() int {
 	// 8. Gaming Mode summary
 	fmt.Printf("[INFO] Gaming Mode: inhibit_idle=%v, auto_pause_media=%v, perf_power=%v, disable_wifi_ps=%v\n",
 		settings.InhibitIdleOnGame, settings.AutoPauseMedia, settings.PerformancePowerProfile, settings.DisableWiFiPowerSave)
+	if settings.DisableWiFiPowerSave {
+		fmt.Println("       Hint: disable_wifi_power_save uses 'iw' (requires CAP_NET_ADMIN or a NOPASSWD sudoers rule for 'iw dev <iface> set power_save off|on').")
+	}
 
 	// 9. Paths & update channel
 	fmt.Printf("[INFO] Update channel: %s\n", updater.NormalizeChannel(settings.UpdateChannel))

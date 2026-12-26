@@ -69,6 +69,14 @@ Gaming Mode starts when a GeForce NOW game starts. It stops when the game ends.
 | `on_game_start_command`     | string  | empty   | Runs a command when a game starts.                                                                                    |
 | `on_game_stop_command`      | string  | empty   | Runs a command when a game ends.                                                                                      |
 
+### Wi-Fi power-save permission (optional)
+
+`disable_wifi_power_save` is opt-in and the package does not install any privileged files. To allow passwordless toggling without wildcards, replace `<iface>` with your wireless interface (for example `wlp2s0`) and add `/etc/sudoers.d/gfn-wifi-powersave` (`chmod 0440`):
+
+```text
+%wheel ALL=(root) NOPASSWD: /usr/bin/iw dev <iface> set power_save off, /usr/bin/iw dev <iface> set power_save on
+```
+
 ### Hook commands
 
 The app splits a hook command into arguments. The app honors quotation marks. The app starts the program directly and does not use a shell. Pipes, redirects, and `&&` do not work. To use them, put the commands in a script and start the script.
