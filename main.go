@@ -458,6 +458,12 @@ func main() {
 				configMgr.SetSettings(s)
 				pm.SyncGameMode()
 				log.Printf("Gaming Mode performance power profile: %v", val)
+			case val := <-uiActs.ToggleDisableWiFiPS:
+				s := configMgr.GetSettings()
+				s.DisableWiFiPowerSave = val
+				configMgr.SetSettings(s)
+				pm.SyncGameMode()
+				log.Printf("Gaming Mode disable Wi-Fi power save: %v", val)
 			case val := <-uiActs.ToggleGamepadChords:
 				s := configMgr.GetSettings()
 				s.EnableGamepadChords = val

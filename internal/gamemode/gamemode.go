@@ -20,6 +20,7 @@ type Config struct {
 	AutoPauseMedia          bool
 	AutoResumeMedia         bool
 	PerformancePowerProfile bool
+	DisableWiFiPowerSave    bool
 	OnGameStartCommand      string
 	OnGameStopCommand       string
 }
@@ -27,6 +28,7 @@ type Config struct {
 type systemBackend interface {
 	acquireIdleInhibit(reason string) (release func(), err error)
 	acquirePowerProfile(reason string) (release func(), err error)
+	acquireWiFiPowerSave() (release func(), err error)
 	pausePlayingMedia() ([]string, error)
 	resumeMedia(players []string)
 	runHook(rawCmd, gameName, event string)
@@ -40,6 +42,7 @@ type Controller struct {
 	activeGame    string
 	releaseIdle   func()
 	releasePower  func()
+	releaseWiFiPS func()
 	pausedPlayers []string
 }
 
@@ -95,6 +98,15 @@ func (c *Controller) Activate(gameName string, cfg Config) {
 		}
 	}
 
+	if cfg.DisableWiFiPowerSave && c.releaseWiFiPS == nil {
+		if rel, err := c.backend.acquireWiFiPowerSave(); err != nil {
+			log.Printf("Warning: Gaming Mode: Wi-Fi power-save disable unavailable: %v", err)
+		} else if rel != nil {
+			c.releaseWiFiPS = rel
+			log.Println("Gaming Mode: disabled Wi-Fi power save")
+		}
+	}
+
 	if cfg.AutoPauseMedia && !wasActive {
 		players, err := c.backend.pausePlayingMedia()
 		if err != nil {
@@ -141,6 +153,19 @@ func (c *Controller) SyncConfig(cfg Config) {
 		c.releasePower = nil
 		log.Println("Gaming Mode: released performance power profile")
 	}
+
+	if cfg.DisableWiFiPowerSave && c.releaseWiFiPS == nil {
+		if rel, err := c.backend.acquireWiFiPowerSave(); err != nil {
+			log.Printf("Warning: Gaming Mode: Wi-Fi power-save disable unavailable: %v", err)
+		} else if rel != nil {
+			c.releaseWiFiPS = rel
+			log.Println("Gaming Mode: disabled Wi-Fi power save")
+		}
+	} else if !cfg.DisableWiFiPowerSave && c.releaseWiFiPS != nil {
+		c.releaseWiFiPS()
+		c.releaseWiFiPS = nil
+		log.Println("Gaming Mode: restored Wi-Fi power save")
+	}
 }
 
 // Deactivate cleanly reverses all active Gaming Mode holds and runs stop hooks.
@@ -148,7 +173,7 @@ func (c *Controller) Deactivate(cfg Config) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if !c.active && c.releaseIdle == nil && c.releasePower == nil && len(c.pausedPlayers) == 0 {
+	if !c.active && c.releaseIdle == nil && c.releasePower == nil && c.releaseWiFiPS == nil && len(c.pausedPlayers) == 0 {
 		return
 	}
 
@@ -166,6 +191,12 @@ func (c *Controller) Deactivate(cfg Config) {
 		c.releasePower()
 		c.releasePower = nil
 		log.Println("Gaming Mode: power profile restored")
+	}
+
+	if c.releaseWiFiPS != nil {
+		c.releaseWiFiPS()
+		c.releaseWiFiPS = nil
+		log.Println("Gaming Mode: Wi-Fi power save restored")
 	}
 
 	if len(c.pausedPlayers) > 0 {

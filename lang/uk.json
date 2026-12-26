@@ -78,6 +78,7 @@
     "config_inhibit_idle": "Запобігати блокуванню екрана під час гри",
     "config_auto_pause_media": "Автопауза музики під час гри",
     "config_perf_power": "Профіль живлення «Продуктивність»",
+    "config_disable_wifi_ps": "Вимкнути енергозбереження Wi-Fi",
     "tray_gamepad_shortcuts": "Комбінації геймпада",
     "tray_gamepad_bindings": "Призначення кнопок геймпада",
     "tray_gamepad_modifier": "Модифікатор: %s",

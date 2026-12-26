@@ -78,6 +78,7 @@
     "config_inhibit_idle": "游戏时防止锁屏/息屏",
     "config_auto_pause_media": "游戏时自动暂停音乐",
     "config_perf_power": "性能电源模式",
+    "config_disable_wifi_ps": "禁用 Wi-Fi 省电模式",
     "tray_gamepad_shortcuts": "手柄快捷键",
     "tray_gamepad_bindings": "手柄按键映射",
     "tray_gamepad_modifier": "组合修饰键：%s",

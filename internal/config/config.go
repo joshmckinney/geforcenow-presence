@@ -49,6 +49,7 @@ type AppSettings struct {
 	AutoPauseMedia          bool              `json:"auto_pause_media"`
 	AutoResumeMedia         bool              `json:"auto_resume_media"`
 	PerformancePowerProfile bool              `json:"performance_power_profile"`
+	DisableWiFiPowerSave    bool              `json:"disable_wifi_power_save"`
 	EnableGamepadChords     bool              `json:"enable_gamepad_chords"`
 	GamepadBindings         GamepadBindings   `json:"gamepad_bindings,omitempty"`
 	OnGameStartCommand      string            `json:"on_game_start_command,omitempty"`
@@ -87,6 +88,7 @@ func NewManager(configDir string, stateDir string) *Manager {
 			AutoPauseMedia:          false,
 			AutoResumeMedia:         true,
 			PerformancePowerProfile: false,
+			DisableWiFiPowerSave:    false,
 			EnableGamepadChords:     true,
 			GamepadBindings:         DefaultGamepadBindings(),
 			StatusColors: map[string]string{

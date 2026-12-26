@@ -151,6 +151,7 @@ func toGameModeConfig(s config.AppSettings) gamemode.Config {
 		AutoPauseMedia:          s.AutoPauseMedia,
 		AutoResumeMedia:         s.AutoResumeMedia,
 		PerformancePowerProfile: s.PerformancePowerProfile,
+		DisableWiFiPowerSave:    s.DisableWiFiPowerSave,
 		OnGameStartCommand:      s.OnGameStartCommand,
 		OnGameStopCommand:       s.OnGameStopCommand,
 	}

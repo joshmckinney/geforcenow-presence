@@ -448,8 +448,8 @@ func runCLIDoctor() int {
 		gamepad.ButtonDisplayLabel(gb.TogglePause))
 
 	// 8. Gaming Mode summary
-	fmt.Printf("[INFO] Gaming Mode: inhibit_idle=%v, auto_pause_media=%v, perf_power=%v\n",
-		settings.InhibitIdleOnGame, settings.AutoPauseMedia, settings.PerformancePowerProfile)
+	fmt.Printf("[INFO] Gaming Mode: inhibit_idle=%v, auto_pause_media=%v, perf_power=%v, disable_wifi_ps=%v\n",
+		settings.InhibitIdleOnGame, settings.AutoPauseMedia, settings.PerformancePowerProfile, settings.DisableWiFiPowerSave)
 
 	// 9. Paths & update channel
 	fmt.Printf("[INFO] Update channel: %s\n", updater.NormalizeChannel(settings.UpdateChannel))

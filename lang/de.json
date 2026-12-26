@@ -78,6 +78,7 @@
     "config_inhibit_idle": "Bildschirmsperre beim Spielen verhindern",
     "config_auto_pause_media": "Musik beim Spielen automatisch pausieren",
     "config_perf_power": "Leistungs-Energieprofil",
+    "config_disable_wifi_ps": "WLAN-Energiesparmodus deaktivieren",
     "tray_gamepad_shortcuts": "Gamepad-Kurzbefehle",
     "tray_gamepad_bindings": "Gamepad-Tastenbelegung",
     "tray_gamepad_modifier": "Modifikator: %s",

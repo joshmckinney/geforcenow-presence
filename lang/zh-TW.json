@@ -78,6 +78,7 @@
     "config_inhibit_idle": "遊戲時防止螢幕鎖定",
     "config_auto_pause_media": "遊戲時自動暫停音樂",
     "config_perf_power": "高效能電源設定檔",
+    "config_disable_wifi_ps": "停用 Wi-Fi 省電模式",
     "tray_gamepad_shortcuts": "手把快捷鍵",
     "tray_gamepad_bindings": "手把按鍵配置",
     "tray_gamepad_modifier": "組合修飾鍵：%s",

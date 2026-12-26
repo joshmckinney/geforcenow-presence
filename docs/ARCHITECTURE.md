@@ -167,6 +167,7 @@ Gaming Mode starts with a game session and stops when the session ends or when t
 - `org.freedesktop.ScreenSaver.Inhibit` prevents the screen blank and the screen lock. If it is not available, the app uses `org.gnome.SessionManager`.
 - `org.mpris.MediaPlayer2` pauses the players that play. When the game ends, the app resumes only these players.
 - `power-profiles-daemon` (`HoldProfile("performance")` on the system bus) holds the profile during the session. The app then restores the previous profile.
+- `disable_wifi_power_save` disables Wi-Fi power saving on active wireless interfaces via `iw dev <iface> set power_save off` (falling back to `sudo -n`) without disconnecting, and restores `on` when the session ends.
 - The hooks `on_game_start_command` and `on_game_stop_command` run without a shell. They get `GFN_GAME` and `GFN_EVENT` in the environment. The timeout is 15 seconds.
 
 ### 9. Controller shortcuts

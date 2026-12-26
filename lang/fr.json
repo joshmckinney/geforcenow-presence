@@ -78,6 +78,7 @@
     "config_inhibit_idle": "Empêcher le verrouillage d'écran en jeu",
     "config_auto_pause_media": "Mettre la musique en pause en jeu",
     "config_perf_power": "Profil d'alimentation Performances",
+    "config_disable_wifi_ps": "Désactiver l'économie d'énergie Wi-Fi",
     "tray_gamepad_shortcuts": "Raccourcis manette",
     "tray_gamepad_bindings": "Attribution manette",
     "tray_gamepad_modifier": "Modificateur : %s",

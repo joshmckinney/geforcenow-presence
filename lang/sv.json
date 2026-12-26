@@ -78,6 +78,7 @@
     "config_inhibit_idle": "Förhindra skärmlås under spel",
     "config_auto_pause_media": "Pausa musik automatiskt under spel",
     "config_perf_power": "Prestanda-energiprofil",
+    "config_disable_wifi_ps": "Inaktivera Wi-Fi-strömsparläge",
     "tray_gamepad_shortcuts": "Handkontrollgenvägar",
     "tray_gamepad_bindings": "Knappbindningar",
     "tray_gamepad_modifier": "Modifierare: %s",
